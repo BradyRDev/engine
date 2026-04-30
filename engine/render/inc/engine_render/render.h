@@ -12,6 +12,7 @@ namespace ENGINE {
 	void Render_BeginFrame();
 	void Render_EndFrame();
 	void Render_Present();
+	void Render_Submit(const DrawItem& item);
 
 	void Render_Resize(u32 width, u32 height);
 
@@ -23,6 +24,7 @@ namespace ENGINE {
 	BufferHandle Render_CreateBuffer(const BufferDesc& desc);
 	bool Render_UpdateBuffer(BufferHandle buffer, const void* data, u64 size, u64 offset = 0);
 	void Render_DestroyBuffer(BufferHandle buffer);
+	ConstantBufferBinding Render_AllocateConstantBuffer(const void* data, u64 size);
 
 	ShaderHandle Render_CreateShader(const ShaderDesc& desc);
 	void Render_DestroyShader(ShaderHandle shader);
@@ -32,8 +34,6 @@ namespace ENGINE {
 
 	MeshHandle Render_CreateMesh(const MeshDesc& desc);
 	void Render_DestroyMesh(MeshHandle handle);
-
-	void Render_Submit(const DrawItem& item);
 
 }
 

@@ -1,7 +1,6 @@
 #include <engine_render/render.h>
 #include <engine_render/render_formats.h>
 #include <engine_render/render_math.h>
-//#include <engine_render/render_shader.h>
 
 #include <engine_core/assert.h>
 #include <engine_core/log.h>
@@ -26,17 +25,13 @@ namespace ENGINE {
 
 		/// Constants 
 		static constexpr u32 kMaxFramesInFlight = 3;
+		static constexpr u64 kFrameCBCapacity = 1024 * 1024; // 1 MB
 		static constexpr u32 kMaxBuffers = 1024;
 		static constexpr u32 kMaxShaders = 1024;
 		static constexpr u32 kMaxPipelines = 1024;
 		static constexpr u32 kMaxMeshes = 1024;
 		static constexpr u32 kMaxDrawItems = 1024;
 		static constexpr UINT kCBSize = 256;
-
-		static const VertexAttributeDesc kTriangleVertexLayout[] = {
-			{ VertexSemantic::Position, 0, VertexElementFormat::Float3, 0,  0, VertexInputRate::PerVertex },
-			{ VertexSemantic::Color,    0, VertexElementFormat::Float4, 12, 0, VertexInputRate::PerVertex },
-		};
 
 		/// DX12 error handling
 		static const char* HrToString(HRESULT hr) {
@@ -233,6 +228,10 @@ namespace ENGINE {
 			D3D12_RECT scissorRect = {};
 
 			FrameContext frames[kMaxFramesInFlight] = {};
+
+			BufferHandle frameCB = {};
+			u64 frameCBCapacity = 0;
+			u64 frameCBOffset = 0;
 			BufferResource buffers[kMaxBuffers] = {};
 
 			ShaderResource shaders[kMaxShaders] = {};
@@ -778,6 +777,30 @@ namespace ENGINE {
 				if(g_render.buffers[i].slot.alive)
 					DestroyBufferResource(g_render.buffers[i]);
 			}
+		}
+
+		static bool CreateFrameConstantBuffer() {
+			BufferDesc desc = MakeConstantBufferDesc(
+				kFrameCBCapacity,
+				nullptr,
+				"FrameConstantBuffer");
+
+			g_render.frameCB = Render_CreateBuffer(desc);
+			if(g_render.frameCB.value == 0) {
+				ENGINE_LOG_ERROR("[Render] Failed to create frame constant buffer");
+				return false;
+			}
+
+			g_render.frameCBCapacity = kFrameCBCapacity;
+			g_render.frameCBOffset = 0;
+			return true;
+		}
+
+		static void DestroyFrameConstantBuffer() {
+			Render_DestroyBuffer(g_render.frameCB);
+			g_render.frameCB = {};
+			g_render.frameCBCapacity = 0;
+			g_render.frameCBOffset = 0;
 		}
 		  
 		/// Mesh Helpers
@@ -1401,29 +1424,40 @@ namespace ENGINE {
 			PipelineResource* p = GetPipelineResource(item.pipeline);
 			ENGINE_ASSERT(p);
 
+			if(item.passCB.handle.value == 0 || item.objectCB.handle.value == 0) {
+				ENGINE_LOG_ERROR("[Render] ExecuteRenderQueue skipped draw: missing constant buffer");
+				continue;
+			}
+
+			ENGINE_ASSERT(IsRenderHandleType(item.passCB.handle, RenderHandleType::Buffer));
+			ENGINE_ASSERT(IsRenderHandleType(item.objectCB.handle, RenderHandleType::Buffer));
+			ENGINE_ASSERT(IsRenderHandleSubType(item.passCB.handle, RenderHandleSubType::ConstantBuffer));
+			ENGINE_ASSERT(IsRenderHandleSubType(item.objectCB.handle, RenderHandleSubType::ConstantBuffer));
+			ENGINE_ASSERT((item.passCB.offset % 256) == 0);
+			ENGINE_ASSERT((item.objectCB.offset % 256) == 0);
+
+			BufferResource* passBuffer = GetBufferResource(item.passCB.handle);
+			BufferResource* objectBuffer = GetBufferResource(item.objectCB.handle);
+
+			ENGINE_ASSERT(passBuffer);
+			ENGINE_ASSERT(objectBuffer);
+
 			if(boundPipeline.value != item.pipeline.value) {
 				g_render.cmdList->SetGraphicsRootSignature(p->rootSig);
 				g_render.cmdList->SetPipelineState(p->pso);
 				boundPipeline = item.pipeline;
 
-				// Root signature changed, so conservatively invalidate CB cache.
 				boundPassCB = {};
 				boundObjectCB = {};
 			}
 
 			if(!SameConstantBufferBinding(boundPassCB, item.passCB)) {
-				g_render.cmdList->SetGraphicsRootConstantBufferView(
-					0,
-					GetBufferGPUAddress(item.passCB.handle) + item.passCB.offset);
-
+				g_render.cmdList->SetGraphicsRootConstantBufferView(0, passBuffer->gpuAddress + item.passCB.offset);
 				boundPassCB = item.passCB;
 			}
 
 			if(!SameConstantBufferBinding(boundObjectCB, item.objectCB)) {
-				g_render.cmdList->SetGraphicsRootConstantBufferView(
-					1,
-					GetBufferGPUAddress(item.objectCB.handle) + item.objectCB.offset);
-
+				g_render.cmdList->SetGraphicsRootConstantBufferView(1, objectBuffer->gpuAddress + item.objectCB.offset);
 				boundObjectCB = item.objectCB;
 			}
 
@@ -1443,6 +1477,7 @@ namespace ENGINE {
 		DestroyAllPipelines();
 		DestroyAllShaders();
 		DestroyAllMeshes();
+		DestroyFrameConstantBuffer();
 		DestroyAllBuffers();
 
 		DestroyBackBuffers();
@@ -1525,6 +1560,7 @@ namespace ENGINE {
 		if(!CreateDSVHeap()) goto fail;
 		if(!CreateBackBuffers()) goto fail;
 		if(!CreateDepthBuffer()) goto fail;
+		if(!CreateFrameConstantBuffer()) goto fail;
 		if(!CreateCommandObjects()) goto fail;
 		if(!CreateFence()) goto fail;
 
@@ -1541,6 +1577,7 @@ namespace ENGINE {
 
 	void Render_BeginFrame() {
 		ENGINE_ASSERT(g_render.initialized);
+		g_render.frameCBOffset = 0;
 
 		g_render.frameIndex = g_render.swapchain->GetCurrentBackBufferIndex();
 		WaitForCurrentFrame();
@@ -1919,6 +1956,36 @@ namespace ENGINE {
 			return;
 
 		DestroyBufferResource(*b);
+	}
+
+	ConstantBufferBinding Render_AllocateConstantBuffer(const void* data, u64 size) {
+		if(!data || size == 0) {
+			ENGINE_LOG_ERROR("[Render] AllocateConstantBuffer failed: invalid data or size");
+			return {};
+		}
+
+		if(g_render.frameCB.value == 0) {
+			ENGINE_LOG_ERROR("[Render] AllocateConstantBuffer failed: frame CB not created");
+			return {};
+		}
+
+		const u64 alignedSize = AlignUpU64(size, 256);
+		const u64 offset = AlignUpU64(g_render.frameCBOffset, 256);
+
+		if(offset > g_render.frameCBCapacity || alignedSize > g_render.frameCBCapacity - offset) {
+			ENGINE_LOG_ERROR("[Render] AllocateConstantBuffer failed: frame CB arena full");
+			return {};
+		}
+
+		if(!Render_UpdateBuffer(g_render.frameCB, data, size, offset))
+			return {};
+
+		g_render.frameCBOffset = offset + alignedSize;
+
+		ConstantBufferBinding binding = {};
+		binding.handle = g_render.frameCB;
+		binding.offset = offset;
+		return binding;
 	}
 
 	/// pipeline

@@ -1230,17 +1230,6 @@ static bool InitTriangleDemo(void* user) {
     if(g_triangle.mesh.value == 0)
         return false;
 
-    g_triangle.passCB = Render_CreateBuffer(MakeConstantBufferDesc(sizeof(PassConstants), nullptr, "TrianglePassCB"));
-    if(g_triangle.passCB.value == 0)
-        return false;
-
-    constexpr ENGINE::u64 kObjectCBSlotSize = 256;
-    constexpr ENGINE::u64 kObjectCBSlotCount = 2;
-
-    g_triangle.objectCB = Render_CreateBuffer(MakeConstantBufferDesc(kObjectCBSlotSize * kObjectCBSlotCount, nullptr, "TriangleObjectCB"));
-    if(g_triangle.objectCB.value == 0)
-        return false;
-
     return true;
 }
 
@@ -1284,7 +1273,6 @@ static void TickTriangleDemo(void* user, ENGINE::f64 dt) {
     Mat4 viewProj = Mat4Multiply(view, proj);
 
     pass.viewProj = Mat4Transpose(viewProj);
-    Render_UpdateBuffer(g_triangle.passCB, &pass, sizeof(pass), 0);
 
     ObjectConstants obj0 = {};
     ObjectConstants obj1 = {};
@@ -1297,21 +1285,18 @@ static void TickTriangleDemo(void* user, ENGINE::f64 dt) {
     obj0.world = ENGINE::Mat4Transpose(world0);
     obj1.world = ENGINE::Mat4Transpose(world1);
 
-    Render_UpdateBuffer(g_triangle.objectCB, &obj0, sizeof(obj0), 0);
-    Render_UpdateBuffer(g_triangle.objectCB, &obj1, sizeof(obj1), 256);
-
     DrawItem item0 = {};
     item0.mesh = g_triangle.mesh;
     item0.pipeline = g_triangle.pipeline;
-    item0.passCB = { g_triangle.passCB, 0 };
-    item0.objectCB = { g_triangle.objectCB, 0 };
+    item0.passCB = Render_AllocateConstantBuffer(&pass, sizeof(pass));
+    item0.objectCB = Render_AllocateConstantBuffer(&obj0, sizeof(obj0));
     Render_Submit(item0);
 
     DrawItem item1 = {};
     item1.mesh = g_triangle.mesh;
     item1.pipeline = g_triangle.pipeline;
-    item1.passCB = { g_triangle.passCB, 0 };
-    item1.objectCB = { g_triangle.objectCB, 256 };
+    item1.passCB = item0.passCB; // reuse same pass binding
+    item1.objectCB = Render_AllocateConstantBuffer(&obj1, sizeof(obj1));
     Render_Submit(item1);
 }
 
