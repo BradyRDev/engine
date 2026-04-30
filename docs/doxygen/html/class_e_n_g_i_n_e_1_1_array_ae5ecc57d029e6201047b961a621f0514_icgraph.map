@@ -1,0 +1,7 @@
+<map id="ENGINE::Array::Array" name="ENGINE::Array::Array">
+<area shape="rect" id="Node000001" title=" " alt="" coords="229,31,380,57"/>
+<area shape="rect" id="Node000002" href="$class_e_n_g_i_n_e_1_1_array.html#a9398e2972fc32c290c2a5b235db7725d" title="Move&#45;construct, transferring ownership of the buffer." alt="" coords="17,5,169,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,34,169,30,169,25,216,33"/>
+<area shape="rect" id="Node000003" href="$class_e_n_g_i_n_e_1_1_array.html#ad2394f7b1e392cd21aa4f9d1864029e9" title="Move&#45;assign, releasing current storage and taking ownership from other." alt="" coords="5,56,181,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="211,55,181,61,181,56,216,55"/>
+</map>

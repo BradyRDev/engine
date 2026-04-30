@@ -1,0 +1,128 @@
+# Doxyfile 1.16.0
+
+# This file describes the settings to be used by the documentation system
+# Doxygen (www.doxygen.org) for a project.
+#
+# All text after a double hash (##) is considered a comment and is placed in
+# front of the TAG it is preceding.
+#
+# All text after a single hash (#) is considered a comment and will be ignored.
+# The format is:
+# TAG = value [value, ...]
+# For lists, items can also be appended using:
+# TAG += value [value, ...]
+# Values that contain spaces should be placed between quotes (\" \").
+#
+# Note:
+#
+# Use Doxygen to compare the used configuration file with the template
+# configuration file:
+# doxygen -x [configFile]
+# Use Doxygen to compare the used configuration file with the template
+# configuration file without replacing the environment variables or CMake type
+# replacement variables:
+# doxygen -x_noenv [configFile]
+
+#---------------------------------------------------------------------------
+# Project related configuration options
+#---------------------------------------------------------------------------
+
+#========================
+# Project
+#========================
+PROJECT_NAME           = "C++ Game Engine"
+PROJECT_BRIEF          = "Engine Core / Platform / Runtime"
+OUTPUT_DIRECTORY       = docs/doxygen
+CREATE_SUBDIRS         = NO
+
+# A nice landing page if you create docs/mainpage.md (optional step below)
+USE_MDFILE_AS_MAINPAGE = docs/mainpage.md
+MARKDOWN_SUPPORT = YES
+
+#========================
+# Input
+#========================
+# Document public API headers (primary)
+INPUT                  = engine/core/inc engine/platform/inc engine/runtime/inc docs/mainpage.md
+
+# Optionally include source for call graphs / better cross refs
+INPUT                 += engine/core/src engine/platform/src engine/runtime/src
+
+# If you want sandbox as examples, enable this line:
+# INPUT               += sandbox
+
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.hpp *.inl *.c *.cpp
+
+# Keep docs clean
+EXCLUDE                = engine/**/src/win32/input_win32_internal.h
+EXCLUDE               += .vs build out bin obj third_party extern
+
+#========================
+# Extraction / Visibility
+#========================
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_LOCAL_CLASSES  = NO
+
+HIDE_UNDOC_MEMBERS     = YES
+HIDE_UNDOC_CLASSES     = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = YES
+
+# Show where things are defined
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+#========================
+# Preprocessor (important for engine macros)
+#========================
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = NO
+
+# Add common engine-style macros here. Adjust names to match yours.
+PREDEFINED             = ENGINE_API=
+PREDEFINED            += ENGINE_ASSERT(x)=
+PREDEFINED            += ENGINE_ASSERT_MSG(x,msg)=
+PREDEFINED            += FORCEINLINE=inline
+PREDEFINED            += NOINLINE=
+PREDEFINED            += ALIGNAS(x)=
+PREDEFINED            += ALIGNOF(x)=
+PREDEFINED            += UNUSED(x)=
+
+# If you use SAL / MSVC annotations, you can neutralize them too:
+PREDEFINED            += _In_=
+PREDEFINED            += _Out_=
+PREDEFINED            += _Inout_=
+PREDEFINED            += _Nonnull=
+PREDEFINED            += _Nullable=
+
+#========================
+# Output
+#========================
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+
+#========================
+# Graphs (requires Graphviz 'dot')
+#========================
+HAVE_DOT               = YES
+DOT_NUM_THREADS        = 0
+UML_LOOK               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+
+# If graphs get too noisy, turn these off first:
+# CALL_GRAPH           = NO
+# CALLER_GRAPH          = NO
+
+#========================
+# Nice defaults for C++
+#========================
+OPTIMIZE_OUTPUT_FOR_C  = NO
+BUILTIN_STL_SUPPORT    = YES
