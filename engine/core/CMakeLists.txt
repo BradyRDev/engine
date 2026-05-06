@@ -39,7 +39,8 @@ target_sources(engine_core
     "inc/engine_core/math_types.h"
     "inc/engine_core/math.h"
     "inc/engine_core/math_simd.h"
- )
+    "inc/engine_core/algorithm.h"
+)
 
 target_include_directories(engine_core
 	PUBLIC

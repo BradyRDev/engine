@@ -5,6 +5,7 @@
 #include <engine_core/assert.h>
 #include <engine_core/log.h>
 #include <engine_core/types.h>
+#include <engine_core/algorithm.h>
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -1413,10 +1414,20 @@ namespace ENGINE {
 		return a.handle.value == b.handle.value && a.offset == b.offset;
 	}
 
+	static u64 MakeDrawSortKey(const DrawItem& item) {
+		const u64 pipelineIndex = static_cast<u64>(GetRenderHandleIndex(item.pipeline.value));
+		const u64 meshIndex = static_cast<u64>(GetRenderHandleIndex(item.mesh.value));
+
+		// Current order: pipeline -> mesh
+		return (pipelineIndex << 32) | meshIndex;
+	}
+
 	static void ExecuteRenderQueue() {
 		PipelineHandle boundPipeline = {};
 		ConstantBufferBinding boundPassCB = {};
 		ConstantBufferBinding boundObjectCB = {};
+
+		IntroSort(g_render.drawItems, g_render.drawItemCount);
 
 		for(u32 i = 0; i < g_render.drawItemCount; ++i) {
 			const DrawItem& item = g_render.drawItems[i];
@@ -2211,7 +2222,12 @@ namespace ENGINE {
 			return;
 		}
 
-		g_render.drawItems[g_render.drawItemCount++] = item;
+		DrawItem queued = item;
+
+		if(queued.sortKey == 0)
+			queued.sortKey = MakeDrawSortKey(queued);
+
+		g_render.drawItems[g_render.drawItemCount++] = queued;
 	}
 
 }

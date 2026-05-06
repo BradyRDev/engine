@@ -252,6 +252,10 @@ namespace ENGINE {
 		u64 sortKey = 0;
 	};
 
+	inline bool operator<(const DrawItem& a, const DrawItem& b) {
+		return a.sortKey < b.sortKey;
+	}
+
 }
 
 #endif  
