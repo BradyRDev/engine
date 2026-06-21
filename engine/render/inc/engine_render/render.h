@@ -24,16 +24,32 @@ namespace ENGINE {
 	BufferHandle Render_CreateBuffer(const BufferDesc& desc);
 	bool Render_UpdateBuffer(BufferHandle buffer, const void* data, u64 size, u64 offset = 0);
 	void Render_DestroyBuffer(BufferHandle buffer);
-	ConstantBufferBinding Render_AllocateConstantBuffer(const void* data, u64 size);
+	UniformBinding Render_UploadUniformBufferData(BufferHandle handle, const void* data, u64 size);
+	void Render_ResetUniformBuffer(BufferHandle handle);
 
 	ShaderHandle Render_CreateShader(const ShaderDesc& desc);
 	void Render_DestroyShader(ShaderHandle shader);
 
-	PipelineHandle Render_CreateGraphicsPipeline(const GraphicsPipelineDesc& desc);
+	PipelineLayoutHandle Render_CreatePipelineLayout(const PipelineLayoutDesc& desc);
+	void Render_DestroyPipelineLayout(PipelineLayoutHandle handle);
+
+	PipelineHandle Render_CreateGraphicsPipeline(const PipelineDesc& desc);
 	void Render_DestroyPipeline(PipelineHandle pipeline);
+
+	MaterialHandle Render_CreateMaterial(const MaterialDesc& desc);
+	void Render_DestroyMaterial(MaterialHandle handle);
 
 	MeshHandle Render_CreateMesh(const MeshDesc& desc);
 	void Render_DestroyMesh(MeshHandle handle);
+
+	SamplerHandle Render_CreateSampler(const SamplerDesc& desc);
+	void Render_DestroySampler(SamplerHandle handle);
+
+	TextureHandle Render_CreateTexture2D(const TextureDesc& desc);
+	void Render_DestroyTexture(TextureHandle handle);
+
+	// Temp
+	TextureHandle Render_GetDefaultWhiteTexture();
 
 }
 

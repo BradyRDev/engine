@@ -10,8 +10,10 @@ namespace ENGINE {
         Buffer,
         Shader,
         Pipeline,
+        PipelineLayout,
         Mesh,
         Texture,
+        Sampler,
         Material
     };
 
@@ -80,8 +82,10 @@ namespace ENGINE {
     using ShaderHandle = RenderHandle;
     using MeshHandle = RenderHandle;
     using PipelineHandle = RenderHandle;
+    using PipelineLayoutHandle = RenderHandle;
     using TextureHandle = RenderHandle;
     using MaterialHandle = RenderHandle;
+    using SamplerHandle = RenderHandle;
 
 }
 

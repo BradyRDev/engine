@@ -1119,9 +1119,14 @@ struct TriangleDemo {
     ENGINE::ShaderHandle vs = {};
     ENGINE::ShaderHandle ps = {};
     ENGINE::PipelineHandle pipeline = {};
+    ENGINE::MaterialHandle material = {};
     ENGINE::MeshHandle mesh = {};
 
+    ENGINE::TextureHandle checkerTexture = {};
+    ENGINE::SamplerHandle checkerSampler = {};
+
     ENGINE::BufferHandle passCB = {};
+    ENGINE::UniformBinding passObjBinding = {};
     ENGINE::BufferHandle objectCB = {};
 };
 
@@ -1138,17 +1143,18 @@ struct ObjectConstants {
 struct TriangleVertex {
     ENGINE::Float3 position;
     ENGINE::Float4 color;
+    ENGINE::Float2 uv;
 };
 
 const TriangleVertex verts[] = {
     // base
-    { { -0.35f, -0.35f, -0.35f }, { 1, 0, 0, 1 } },
-    { {  0.35f, -0.35f, -0.35f }, { 0, 1, 0, 1 } },
-    { {  0.35f, -0.35f,  0.35f }, { 0, 0, 1, 1 } },
-    { { -0.35f, -0.35f,  0.35f }, { 1, 1, 0, 1 } },
+    { { -0.35f, -0.35f, -0.35f }, { 1, 0, 0, 1 }, { 0, 1 } },
+    { {  0.35f, -0.35f, -0.35f }, { 0, 1, 0, 1 }, { 1, 1 } },
+    { {  0.35f, -0.35f,  0.35f }, { 0, 0, 1, 1 }, { 1, 0 } },
+    { { -0.35f, -0.35f,  0.35f }, { 1, 1, 0, 1 }, { 0, 0 } },
 
     // tip
-    { {  0.0f,   0.45f,  0.0f  }, { 1, 0, 1, 1 } },
+    { {  0.0f,   0.45f,  0.0f  }, { 1, 0, 1, 1 }, { 0.5f, 0.5f } },
 };
 
 const ENGINE::u16 indices[] = {
@@ -1164,8 +1170,9 @@ const ENGINE::u16 indices[] = {
 };
 
 static const ENGINE::VertexAttributeDesc kTriangleLayout[] = {
-    { ENGINE::VertexSemantic::Position, 0, ENGINE::VertexElementFormat::Float3, 0,  0, ENGINE::VertexInputRate::PerVertex },
-    { ENGINE::VertexSemantic::Color,    0, ENGINE::VertexElementFormat::Float4, 12, 0, ENGINE::VertexInputRate::PerVertex },
+    { ENGINE::VertexSemantic::Position, 0, ENGINE::VertexElementFormat::Float3, offsetof(TriangleVertex, position),  0, ENGINE::VertexInputRate::PerVertex },
+    { ENGINE::VertexSemantic::Color,    0, ENGINE::VertexElementFormat::Float4, offsetof(TriangleVertex, color), 0, ENGINE::VertexInputRate::PerVertex },
+    { ENGINE::VertexSemantic::TexCoord, 0, ENGINE::VertexElementFormat::Float2, offsetof(TriangleVertex, uv), 0, ENGINE::VertexInputRate::PerVertex }
 };
 
 static bool InitTriangleDemo(void* user) {
@@ -1193,11 +1200,11 @@ static bool InitTriangleDemo(void* user) {
     if(g_triangle.ps.value == 0)
         return false;
 
-    GraphicsPipelineDesc pipe = {};
+    PipelineDesc pipe = {};
     pipe.vertexShader = g_triangle.vs;
     pipe.pixelShader = g_triangle.ps;
     pipe.vertexLayout.attributes = kTriangleLayout;
-    pipe.vertexLayout.attributeCount = 2;
+    pipe.vertexLayout.attributeCount = ENGINE_ARRAY_COUNT(kTriangleLayout);;
     pipe.vertexLayout.stride = sizeof(TriangleVertex);
     pipe.topology = PrimitiveTopology::TriangleList;
     pipe.colorFormat = TextureFormat::RGBA8_UNORM;
@@ -1211,16 +1218,51 @@ static bool InitTriangleDemo(void* user) {
     if(g_triangle.pipeline.value == 0)
         return false;
 
+    const ENGINE::u32 checkerPixels[4] = {
+    0xFFFF00FFu, 0xFF00FFFFu,
+    0xFF00FFFFu, 0xFFFF00FFu,
+    };
+
+    TextureDesc texDesc = MakeTexture2DDesc(
+        2,
+        2,
+        TextureFormat::RGBA8_UNORM,
+        checkerPixels,
+        sizeof(checkerPixels),
+        "CheckerTexture");
+
+    g_triangle.checkerTexture = Render_CreateTexture2D(texDesc);
+
+    if(g_triangle.checkerTexture.value == 0)
+        return false;
+
+    SamplerDesc sampDesc = MakeNearestClampSamplerDesc("CheckerNearestSampler");
+
+    g_triangle.checkerSampler = Render_CreateSampler(sampDesc);
+
+    if(g_triangle.checkerSampler.value == 0)
+        return false;
+
+    MaterialDesc matDesc = {};
+    matDesc.pipeline = g_triangle.pipeline;
+    matDesc.baseColorTexture = g_triangle.checkerTexture;
+    matDesc.baseColorSampler = g_triangle.checkerSampler;
+    matDesc.debugName = "PyramidMaterial";
+
+    g_triangle.material = Render_CreateMaterial(matDesc);
+    if(g_triangle.material.value == 0)
+        return false;
+
     MeshDesc mesh = {};
     mesh.vertexData = verts;
-    mesh.vertexCount = 5;
+    mesh.vertexCount = ENGINE_ARRAY_COUNT(verts);
     mesh.vertexStride = sizeof(TriangleVertex);
     mesh.vertexLayout.attributes = kTriangleLayout;
-    mesh.vertexLayout.attributeCount = 2;
+    mesh.vertexLayout.attributeCount = ENGINE_ARRAY_COUNT(kTriangleLayout);
     mesh.vertexLayout.stride = sizeof(TriangleVertex);
 
     mesh.indexData = indices;
-    mesh.indexCount = 18;
+    mesh.indexCount = ENGINE_ARRAY_COUNT(indices);
     mesh.indexFormat = ENGINE::IndexFormat::UInt16;
 
     mesh.topology = PrimitiveTopology::TriangleList;
@@ -1230,31 +1272,11 @@ static bool InitTriangleDemo(void* user) {
     if(g_triangle.mesh.value == 0)
         return false;
 
-    return true;
-}
+    g_triangle.passCB = Render_CreateBuffer(MakeConstantBufferDesc(64 * 1024, nullptr, "TrianglePassUniforms", ENGINE::BufferUploadMode::PersistentArena));
+    g_triangle.objectCB = Render_CreateBuffer(MakeConstantBufferDesc(64 * 1024, nullptr, "TriangleObjectUniforms"));
 
-static void ShutdownTriangleDemo(void* user) {
-    (void)user;
-    using namespace ENGINE;
-
-    Render_DestroyBuffer(g_triangle.objectCB);
-    Render_DestroyBuffer(g_triangle.passCB);
-    Render_DestroyMesh(g_triangle.mesh);
-    Render_DestroyPipeline(g_triangle.pipeline);
-    Render_DestroyShader(g_triangle.ps);
-    Render_DestroyShader(g_triangle.vs);
-
-    g_triangle = {};
-}
-
-static void TickTriangleDemo(void* user, ENGINE::f64 dt) {
-    (void)user;
-    static float angle = 0.0f;
-    angle += static_cast<float>(dt) * 1.5f;
-
-    using namespace ENGINE;
-
-    PassConstants pass = {};
+    if(g_triangle.passCB.value == 0 || g_triangle.objectCB.value == 0)
+        return false;
 
     const float aspect = Render_GetHeight() != 0 ? static_cast<float>(Render_GetWidth()) / static_cast<float>(Render_GetHeight()) : 1.0f;
 
@@ -1272,7 +1294,58 @@ static void TickTriangleDemo(void* user, ENGINE::f64 dt) {
     Mat4 world = Mat4Translation(0.0f, 0.0f, 0.0f);
     Mat4 viewProj = Mat4Multiply(view, proj);
 
+    PassConstants pass = {};
     pass.viewProj = Mat4Transpose(viewProj);
+
+    g_triangle.passObjBinding = Render_UploadUniformBufferData(g_triangle.passCB, &pass, sizeof(pass));
+
+    return true;
+}
+
+static void ShutdownTriangleDemo(void* user) {
+    (void)user;
+    using namespace ENGINE;
+
+    Render_DestroyBuffer(g_triangle.objectCB);
+    Render_DestroyBuffer(g_triangle.passCB);
+    Render_DestroyMesh(g_triangle.mesh);
+
+    Render_DestroySampler(g_triangle.checkerSampler);
+    Render_DestroyTexture(g_triangle.checkerTexture);
+    Render_DestroyMaterial(g_triangle.material);
+    Render_DestroyPipeline(g_triangle.pipeline);
+    Render_DestroyShader(g_triangle.ps);
+    Render_DestroyShader(g_triangle.vs);
+
+    g_triangle = {};
+}
+
+static void TickTriangleDemo(void* user, ENGINE::f64 dt) {
+    (void)user;
+    static float angle = 0.0f;
+    angle += static_cast<float>(dt) * 1.5f;
+
+    using namespace ENGINE;
+
+    //PassConstants pass = {};
+
+    //const float aspect = Render_GetHeight() != 0 ? static_cast<float>(Render_GetWidth()) / static_cast<float>(Render_GetHeight()) : 1.0f;
+
+    //Mat4 view = Mat4LookAtRH(
+    //    { 0.0f, 0.0f, 2.0f },
+    //    { 0.0f, 0.0f, 0.0f },
+    //    { 0.0f, 1.0f, 0.0f });
+
+    //Mat4 proj = Mat4PerspectiveFovRH(
+    //    kPi / 3.0f,
+    //    aspect,
+    //    0.1f,
+    //   100.0f);
+
+    //Mat4 world = Mat4Translation(0.0f, 0.0f, 0.0f);
+    //Mat4 viewProj = Mat4Multiply(view, proj);
+
+    //pass.viewProj = Mat4Transpose(viewProj);
 
     ObjectConstants obj0 = {};
     ObjectConstants obj1 = {};
@@ -1285,18 +1358,22 @@ static void TickTriangleDemo(void* user, ENGINE::f64 dt) {
     obj0.world = ENGINE::Mat4Transpose(world0);
     obj1.world = ENGINE::Mat4Transpose(world1);
 
+    //UniformBinding passBinding = Render_UploadUniformData(g_triangle.passCB, &pass, sizeof(pass));
+    UniformBinding obj0Binding = Render_UploadUniformBufferData(g_triangle.objectCB, &obj0, sizeof(obj0));
+    UniformBinding obj1Binding = Render_UploadUniformBufferData(g_triangle.objectCB, &obj1, sizeof(obj1));
+
     DrawItem item0 = {};
     item0.mesh = g_triangle.mesh;
-    item0.pipeline = g_triangle.pipeline;
-    item0.passCB = Render_AllocateConstantBuffer(&pass, sizeof(pass));
-    item0.objectCB = Render_AllocateConstantBuffer(&obj0, sizeof(obj0));
+    item0.material = g_triangle.material;
+    item0.passUniforms = g_triangle.passObjBinding;//passBinding;
+    item0.objectUniforms = obj0Binding;
     Render_Submit(item0);
 
     DrawItem item1 = {};
     item1.mesh = g_triangle.mesh;
-    item1.pipeline = g_triangle.pipeline;
-    item1.passCB = item0.passCB; // reuse same pass binding
-    item1.objectCB = Render_AllocateConstantBuffer(&obj1, sizeof(obj1));
+    item1.material = g_triangle.material;
+    item1.passUniforms = g_triangle.passObjBinding; // reuse same pass binding
+    item1.objectUniforms = obj1Binding;
     Render_Submit(item1);
 }
 

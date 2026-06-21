@@ -18,6 +18,10 @@ target_link_libraries(sandbox
 	engine_runtime
 )
 
+set_target_properties(sandbox PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+
 if(MSVC)
   target_compile_options(sandbox PRIVATE /W4 /permissive- /Zc:preprocessor)
 else()

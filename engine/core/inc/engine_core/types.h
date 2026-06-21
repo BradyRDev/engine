@@ -18,4 +18,6 @@ namespace ENGINE {
     using f64 = double;
 }
 
+#define ENGINE_ARRAY_COUNT(arr) (sizeof(arr) / sizeof((arr)[0]))
+
 #endif

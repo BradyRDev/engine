@@ -17,6 +17,10 @@ namespace ENGINE {
 		bool allowTearing = true;
 	};
 
+	// ---------------------------------------------------------------------
+	// Texture
+	// ---------------------------------------------------------------------
+
 	enum class TextureFormat : u16 {
 		Unknown = 0,
 		RGBA8_UNORM,
@@ -26,15 +30,37 @@ namespace ENGINE {
 		D32_FLOAT
 	};
 
+	struct TextureDesc {
+		u32 width = 0;
+		u32 height = 0;
+		TextureFormat format = TextureFormat::RGBA8_UNORM;
+
+		const void* initialData = nullptr;
+		u64 initialDataSize = 0;
+
+		const char* debugName = nullptr;
+	};
+
+	inline TextureDesc MakeTexture2DDesc(u32 width, u32 height, TextureFormat format, const void* initialData, u64 initialDataSize, const char* debugName = nullptr) {
+		TextureDesc d = {};
+		d.width = width;
+		d.height = height;
+		d.format = format;
+		d.initialData = initialData;
+		d.initialDataSize = initialDataSize;
+		d.debugName = debugName;
+		return d;
+	}
+
+	// ---------------------------------------------------------------------
+	// Input Layout
+	// ---------------------------------------------------------------------
+
 	enum class IndexFormat : u8 {
 		Unknown = 0,
 		UInt16,
 		UInt32
 	};
-
-	// ---------------------------------------------------------------------
-	// Input Layout
-	// ---------------------------------------------------------------------
 
 	enum class VertexSemantic : u8 {
 		Unknown = 0,
@@ -159,18 +185,26 @@ namespace ENGINE {
 		CPURead
 	};
 
+	enum class BufferUploadMode {
+		None = 0,
+		FrameArena,
+		PersistentArena
+	};
+
 	struct BufferDesc {
 		u64 size = 0;
 		BufferUsage usage = BufferUsage::Unknown;
 		CPUAccessMode cpuAccess = CPUAccessMode::None;
 		BufferMemoryMode memoryMode = BufferMemoryMode::Auto;
+		BufferUploadMode uploadMode = BufferUploadMode::None;
 		const void* initialData = nullptr;
 		const char* debugName = nullptr;
 	};
 
-	struct ConstantBufferBinding {
+	struct UniformBinding {
 		BufferHandle handle = {};
 		u64 offset = 0;
+		u64 size = 0;
 	};
 
 	inline BufferDesc MakeVertexBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
@@ -195,12 +229,13 @@ namespace ENGINE {
 		return d;
 	}
 
-	inline BufferDesc MakeConstantBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
+	inline BufferDesc MakeConstantBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr, BufferUploadMode uploadMode = BufferUploadMode::FrameArena) {
 		BufferDesc d = {};
 		d.size = size;
 		d.usage = BufferUsage::Constant;
 		d.cpuAccess = CPUAccessMode::Write;
 		d.memoryMode = BufferMemoryMode::CPUWrite;
+		d.uploadMode = uploadMode;
 		d.initialData = initialData;
 		d.debugName = debugName;
 		return d;
@@ -218,10 +253,62 @@ namespace ENGINE {
 	}
 
 	// ---------------------------------------------------------------------
-	// Graphics Pipeline
+	// Pipeline
 	// ---------------------------------------------------------------------
 
-	struct GraphicsPipelineDesc {
+	enum class PipelineBinding : u8 {
+		UniformBuffer,
+		Texture,
+		Sampler,
+		StorageBuffer,
+		PushConstants
+	};
+
+	enum class PipelineBindingAccess : u8 {
+		ReadOnly,
+		ReadWrite
+	};
+
+	enum class PipelineBindingUsage : u8 {
+		Unknown = 0,
+		PassUniforms,
+		ObjectUniforms,
+
+		BaseColorTexture,
+		BaseColorSampler
+	};
+
+	enum class ShaderVisibility : u8 {
+		All,
+		Vertex,
+		Pixel,
+		Compute
+	};
+
+	struct PipelineBindingDesc {
+		PipelineBinding kind = PipelineBinding::UniformBuffer;
+		PipelineBindingAccess access = PipelineBindingAccess::ReadOnly;
+		PipelineBindingUsage usage = PipelineBindingUsage::Unknown;
+
+		u32 shaderRegister = 0;
+		u32 registerSpace = 0;
+
+		u32 descriptorCount = 1; // textures/samplers/storage buffers
+		u32 constantCount32 = 0; // push constants only
+
+		ShaderVisibility visibility = ShaderVisibility::All;
+	};
+
+	struct PipelineLayoutDesc {
+		const PipelineBindingDesc* bindings = nullptr;
+		u32 bindingCount = 0;
+
+		const char* debugName = nullptr;
+	};
+
+	struct PipelineDesc {
+		PipelineLayoutHandle pipelineLayout = {};
+
 		ShaderHandle vertexShader = {};
 		ShaderHandle pixelShader = {};
 
@@ -238,16 +325,163 @@ namespace ENGINE {
 		const char* debugName = nullptr;
 	};
 
+	static PipelineLayoutDesc MakeDefaultGraphicsPipelineLayoutDesc(PipelineBindingDesc* bindings, u32 maxBindings) {
+
+		u32 count = 0;
+
+		bindings[count++] = {
+			PipelineBinding::UniformBuffer,
+			PipelineBindingAccess::ReadOnly,
+			PipelineBindingUsage::PassUniforms,
+			0,
+			0,
+			1,
+			0,
+			ShaderVisibility::All
+		};
+
+		bindings[count++] = {
+			PipelineBinding::UniformBuffer,
+			PipelineBindingAccess::ReadOnly,
+			PipelineBindingUsage::ObjectUniforms,
+			1,
+			0,
+			1,
+			0,
+			ShaderVisibility::All
+		};
+
+		bindings[count++] = {
+			PipelineBinding::Texture,
+			PipelineBindingAccess::ReadOnly,
+			PipelineBindingUsage::BaseColorTexture,
+			0,
+			0,
+			1,
+			0,
+			ShaderVisibility::Pixel
+		};
+
+		bindings[count++] = {
+			PipelineBinding::Sampler,
+			PipelineBindingAccess::ReadOnly,
+			PipelineBindingUsage::BaseColorSampler,
+			0,
+			0,
+			1,
+			0,
+			ShaderVisibility::Pixel
+		};
+
+		PipelineLayoutDesc desc = {};
+		desc.bindings = bindings;
+		desc.bindingCount = count;
+		desc.debugName = "DefaultGraphicsPipelineLayout";
+		return desc;
+	}
+
+	// ---------------------------------------------------------------------
+	// Material
+	// ---------------------------------------------------------------------
+
+	struct MaterialDesc {
+		PipelineHandle pipeline = {};
+		TextureHandle baseColorTexture = {};
+		SamplerHandle baseColorSampler = {};
+		const char* debugName = nullptr;
+	};
+
+	// ---------------------------------------------------------------------
+	// Sampler
+	// ---------------------------------------------------------------------
+
+	enum class TextureFilter : u8 {
+		Nearest = 0,
+		Linear
+	};
+
+	enum class TextureAddressMode : u8 {
+		Wrap = 0,
+		Mirror,
+		Clamp,
+		Border
+	};
+
+	struct SamplerDesc {
+		TextureFilter minFilter = TextureFilter::Linear;
+		TextureFilter magFilter = TextureFilter::Linear;
+		TextureFilter mipFilter = TextureFilter::Linear;
+
+		TextureAddressMode addressU = TextureAddressMode::Wrap;
+		TextureAddressMode addressV = TextureAddressMode::Wrap;
+		TextureAddressMode addressW = TextureAddressMode::Wrap;
+
+		f32 mipLODBias = 0.0f;
+		u32 maxAnisotropy = 1;
+
+		bool comparisonEnabled = false;
+		CompareOp comparisonOp = CompareOp::Always;
+
+		f32 borderColor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+		f32 minLOD = 0.0f;
+		f32 maxLOD = 3.402823466e+38F;
+
+		const char* debugName = nullptr;
+	};
+
+	inline SamplerDesc MakeLinearWrapSamplerDesc(const char* debugName = nullptr) {
+		SamplerDesc d = {};
+		d.minFilter = TextureFilter::Linear;
+		d.magFilter = TextureFilter::Linear;
+		d.mipFilter = TextureFilter::Linear;
+		d.addressU = TextureAddressMode::Wrap;
+		d.addressV = TextureAddressMode::Wrap;
+		d.addressW = TextureAddressMode::Wrap;
+		d.maxAnisotropy = 1;
+		d.debugName = debugName;
+		return d;
+	}
+
+	inline SamplerDesc MakeLinearClampSamplerDesc(const char* debugName = nullptr) {
+		SamplerDesc d = MakeLinearWrapSamplerDesc(debugName);
+		d.addressU = TextureAddressMode::Clamp;
+		d.addressV = TextureAddressMode::Clamp;
+		d.addressW = TextureAddressMode::Clamp;
+		return d;
+	}
+
+	inline SamplerDesc MakeNearestWrapSamplerDesc(const char* debugName = nullptr) {
+		SamplerDesc d = {};
+		d.minFilter = TextureFilter::Nearest;
+		d.magFilter = TextureFilter::Nearest;
+		d.mipFilter = TextureFilter::Nearest;
+		d.addressU = TextureAddressMode::Wrap;
+		d.addressV = TextureAddressMode::Wrap;
+		d.addressW = TextureAddressMode::Wrap;
+		d.maxAnisotropy = 1;
+		d.debugName = debugName;
+		return d;
+	}
+
+	inline SamplerDesc MakeNearestClampSamplerDesc(const char* debugName = nullptr) {
+		SamplerDesc d = MakeNearestWrapSamplerDesc(debugName);
+		d.addressU = TextureAddressMode::Clamp;
+		d.addressV = TextureAddressMode::Clamp;
+		d.addressW = TextureAddressMode::Clamp;
+		return d;
+	}
+
 	// ---------------------------------------------------------------------
 	// Draw
 	// ---------------------------------------------------------------------
 
 	struct DrawItem {
 		MeshHandle mesh = {};
-		PipelineHandle pipeline = {};
+		MaterialHandle material = {};
 
-		ConstantBufferBinding passCB = {};
-		ConstantBufferBinding objectCB = {};
+		UniformBinding passUniforms = {};
+		UniformBinding objectUniforms = {};
 
 		u64 sortKey = 0;
 	};
