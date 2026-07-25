@@ -8,8 +8,23 @@ cbuffer ObjectCB : register(b1)
     float4x4 world;
 };
 
-Texture2D gBaseColorTexture : register(t0);
-SamplerState gBaseColorSampler : register(s0);
+cbuffer MaterialCB : register(b2)
+{
+    float4 baseColorFactor;
+    float4 emissiveFactor;
+
+    float metallicFactor;
+    float roughnessFactor;
+    float2 materialPadding;
+};
+
+Texture2D gMaterialTexture[4] : register(t0);
+SamplerState gMaterialSampler : register(s0);
+
+#define MATERIAL_TEX_BASE_COLOR          0
+#define MATERIAL_TEX_NORMAL              1
+#define MATERIAL_TEX_METALLIC_ROUGHNESS  2
+#define MATERIAL_TEX_EMISSIVE            3
 
 struct VSInput
 {
@@ -40,7 +55,13 @@ PSInput VS_Main(VSInput input)
 
 float4 PS_Main(PSInput input) : SV_Target0
 {
-    float4 albedo = gBaseColorTexture.Sample(gBaseColorSampler, input.uv);
+    float4 baseColorTex = gMaterialTexture[MATERIAL_TEX_BASE_COLOR].Sample(gMaterialSampler, input.uv);
+
+    float3 emissiveTex = gMaterialTexture[MATERIAL_TEX_EMISSIVE].Sample(gMaterialSampler, input.uv).rgb;
     
-    return albedo * input.color;
+    float4 baseColor = baseColorTex * baseColorFactor;
+    float3 emissive = emissiveTex * emissiveFactor.rgb;
+
+    //return float4(emissiveFactor.rgb, 1.0f);
+    return float4(baseColor.rgb * input.color.rgb + emissive, baseColor.a * input.color.a);
 }

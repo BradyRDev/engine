@@ -1,0 +1,14 @@
+add_library(wm_font_compiler STATIC
+    "font_compiler.h"
+    "font_compiler.cpp"
+    "font_file.h" 
+    "font_file.cpp"
+    "font_parser.h"
+ "font_parser.cpp")
+
+target_compile_features(wm_font_compiler PUBLIC cxx_std_20)
+
+target_link_libraries(wm_font_compiler
+    PUBLIC
+    wm_tool_core
+)

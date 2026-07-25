@@ -8,7 +8,7 @@ target_sources(engine_render
   "inc/engine_render/render.h" 
   "inc/engine_render/render_handles.h"
   "inc/engine_render/render_types.h"
-  "inc/engine_render/render_formats.h"
+  
   "inc/engine_render/render_math.h"
   "inc/engine_render/render_states.h"
 )

@@ -42,8 +42,8 @@ namespace ENGINE {
 
 		static constexpr u32 kMaxRTVDescriptors = 64;
 		static constexpr u32 kMaxDSVDescriptors = 32;
-		static constexpr u32 kMaxCBVSRVUAVDescriptors = 4096;
-		static constexpr u32 kMaxSamplerDescriptors = 128;
+		static constexpr u32 kMaxCBVSRVUAVDescriptors = 8192;
+		static constexpr u32 kMaxSamplerDescriptors = 2048;
 
 		/// DX12 error handling
 		static const char* HrToString(HRESULT hr) {
@@ -147,6 +147,13 @@ namespace ENGINE {
 #endif
 
 		/// Structs
+		struct Descriptor {
+			u32 index = 0xFFFFFFFFu;
+
+			D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
+			D3D12_GPU_DESCRIPTOR_HANDLE gpu{};
+		};
+
 		struct ResourceSlot {
 			bool alive = false;
 			u16 generation = 1;
@@ -187,17 +194,25 @@ namespace ENGINE {
 
 			u32 passUniformRootIndex = kInvalidRootIndex;
 			u32 objectUniformRootIndex = kInvalidRootIndex;
+			u32 materialUniformRootIndex = kInvalidRootIndex;
 
-			u32 baseColorTextureRootIndex = kInvalidRootIndex;
-			u32 baseColorSamplerRootIndex = kInvalidRootIndex;
+			u32 materialTextureRootIndex = kInvalidRootIndex;
+			u32 materialSamplerRootIndex = kInvalidRootIndex;
 		};
 
 		struct MaterialResource {
 			ResourceSlot slot = {};
 			PipelineHandle pipeline = {};
 
-			TextureHandle baseColorTexture = {};
-			SamplerHandle baseColorSampler = {};
+			MaterialConstants constants = {};
+			BufferHandle uniformBuffer = {};
+			UniformBinding uniformBinding = {};
+
+			TextureHandle textures[kMaterialTextureSlotCount] = {};
+			SamplerHandle samplers[kMaterialTextureSlotCount] = {};
+
+			Descriptor materialTextureTable = {};
+			Descriptor materialSamplerTable = {};
 		};
 
 		struct BufferResource {
@@ -215,13 +230,6 @@ namespace ENGINE {
 			ID3D12Resource* resource = nullptr;
 			void* mapped = nullptr;
 			D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = 0;
-		};
-
-		struct Descriptor {
-			u32 index = 0xFFFFFFFFu;
-
-			D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
-			D3D12_GPU_DESCRIPTOR_HANDLE gpu{};
 		};
 
 		struct DescriptorHeap {
@@ -304,12 +312,6 @@ namespace ENGINE {
 			D3D12_VIEWPORT viewport = {};
 			D3D12_RECT scissorRect = {};
 
-			SamplerResource samplers[kMaxSamplers] = {};
-			SamplerHandle defaultLinearWrapSampler = {};
-
-			TextureResource textures[kMaxTextures] = {};
-			TextureHandle defaultWhiteTexture = {};
-
 			FrameContext frames[kMaxFramesInFlight] = {};
 			BufferResource buffers[kMaxBuffers] = {};
 
@@ -318,6 +320,15 @@ namespace ENGINE {
 
 			PipelineLayoutResource pipelineLayouts[kMaxPipelineLayouts] = {};
 			PipelineLayoutHandle defaultGraphicsPipelineLayout = {};
+
+			SamplerResource samplers[kMaxSamplers] = {};
+			SamplerHandle defaultLinearWrapSampler = {};
+
+			TextureResource textures[kMaxTextures] = {};
+			TextureHandle defaultWhiteTexture = {};
+			TextureHandle defaultBlackTexture = {};
+			TextureHandle defaultFlatNormalTexture = {};
+			TextureHandle defaultMetallicRoughnessTexture = {};
 
 			MaterialResource materials[kMaxMaterials] = {};
 			MeshResource meshes[kMaxMeshes] = {};
@@ -777,20 +788,21 @@ namespace ENGINE {
 
 				case PipelineBindingUsage::PassUniforms:
 				case PipelineBindingUsage::ObjectUniforms:
+				case PipelineBindingUsage::MaterialUniforms:
 					if(b.kind != PipelineBinding::UniformBuffer) {
 						ENGINE_LOG_ERROR("[Render] Pipeline layout usage requires UniformBuffer binding");
 						return false;
 					}
 					return true;
 
-				case PipelineBindingUsage::BaseColorTexture:
+				case PipelineBindingUsage::MaterialTexture:
 					if(b.kind != PipelineBinding::Texture) {
 						ENGINE_LOG_ERROR("[Render] BaseColorTexture usage requires Texture binding");
 						return false;
 					}
 					return true;
 
-				case PipelineBindingUsage::BaseColorSampler:
+				case PipelineBindingUsage::MaterialSampler:
 					if(b.kind != PipelineBinding::Sampler) {
 						ENGINE_LOG_ERROR("[Render] BaseColorSampler usage requires Sampler binding");
 						return false;
@@ -1475,6 +1487,9 @@ namespace ENGINE {
 			}
 
 			g_render.defaultWhiteTexture = {};
+			g_render.defaultBlackTexture = {};
+			g_render.defaultFlatNormalTexture = {};
+			g_render.defaultMetallicRoughnessTexture = {};
 		}
 
 		static u32 BytesPerPixel(TextureFormat fmt) {
@@ -1808,9 +1823,8 @@ namespace ENGINE {
 		}
 		
 		static bool CreateDefaultPipelineLayouts() {
-			PipelineBindingDesc bindings[4] = {};
-			PipelineLayoutDesc desc =
-				MakeDefaultGraphicsPipelineLayoutDesc(bindings, ENGINE_ARRAY_COUNT(bindings));
+			PipelineBindingDesc bindings[5] = {};
+			PipelineLayoutDesc desc = MakeDefaultGraphicsPipelineLayoutDesc(bindings, ENGINE_ARRAY_COUNT(bindings));
 
 			g_render.defaultGraphicsPipelineLayout = Render_CreatePipelineLayout(desc);
 
@@ -1834,22 +1848,31 @@ namespace ENGINE {
 			return true;
 		}
 
-		static bool CreateDefaultTextures() {
-			const u32 whitePixel = 0xFFFFFFFFu;
+		static bool CreateDefaultTextures()   {
+			const u8 whitePixel[4] = { 255, 255, 255, 255 };
+			const u8 blackPixel[4] = { 0, 0, 0, 255 };
+			const u8 flatNormalPixel[4] = { 128, 128, 255, 255 };
+			const u8 metallicRoughnessPixel[4] = { 255, 255, 0, 255 };
 			
 
-			TextureDesc desc = MakeTexture2DDesc(
-				1,
-				1,
-				TextureFormat::RGBA8_UNORM,
-				&whitePixel,
-				sizeof(whitePixel),
-				"DefaultWhiteTexture");
+			auto CreateDefaultTexture = [](const void* data, u32 size, const char* name) -> TextureHandle {
+				TextureDesc desc = MakeTexture2DDesc(1, 1, TextureFormat::RGBA8_UNORM, data, size, name);
+				return Render_CreateTexture2D(desc);
+			};
 
-			g_render.defaultWhiteTexture = Render_CreateTexture2D(desc);
+			g_render.defaultWhiteTexture = CreateDefaultTexture(whitePixel, sizeof(whitePixel), "DefaultWhiteTexture");
 
-			if(g_render.defaultWhiteTexture.value == 0) {
-				ENGINE_LOG_ERROR("[Render] Failed to create default white texture");
+			g_render.defaultBlackTexture = CreateDefaultTexture(blackPixel, sizeof(blackPixel), "DefaultBlackTexture");
+
+			g_render.defaultFlatNormalTexture = CreateDefaultTexture(flatNormalPixel, sizeof(flatNormalPixel), "DefaultFlatNormalTexture");
+
+			g_render.defaultMetallicRoughnessTexture = CreateDefaultTexture(metallicRoughnessPixel, sizeof(metallicRoughnessPixel), "DefaultMetallicRoughnessTexture");
+
+			if(g_render.defaultWhiteTexture.value == 0 ||
+				g_render.defaultBlackTexture.value == 0 ||
+				g_render.defaultFlatNormalTexture.value == 0 ||
+				g_render.defaultMetallicRoughnessTexture.value == 0) {
+				ENGINE_LOG_ERROR("[Render] Failed to create one or more default textures");
 				return false;
 			}
 
@@ -2107,6 +2130,27 @@ namespace ENGINE {
 			heap.used = 0;
 		}
 
+		static Descriptor AllocDescriptorBlock(DescriptorHeap& heap, u32 count) {
+			ENGINE_ASSERT(heap.heap);
+			ENGINE_ASSERT(count > 0);
+			ENGINE_ASSERT(heap.used + count <= heap.capacity);
+
+			const u32 startIndex = heap.used;
+			heap.used += count;
+
+			Descriptor d = {};
+			d.index = startIndex;
+			d.cpu.ptr = heap.cpuStart.ptr +
+				(static_cast<SIZE_T>(startIndex) * heap.descriptorSize);
+
+			if(heap.shaderVisible) {
+				d.gpu.ptr = heap.gpuStart.ptr +
+					(static_cast<UINT64>(startIndex) * heap.descriptorSize);
+			}
+
+			return d;
+		}
+
 	}
 
 	/////////////////
@@ -2186,8 +2230,8 @@ namespace ENGINE {
 		PipelineHandle boundPipeline = {};
 		UniformBinding boundPassUniform = {};
 		UniformBinding boundObjectUniform = {};
-		TextureHandle boundBaseColorTexture = {};
-		SamplerHandle boundBaseColorSampler = {};
+		MaterialHandle boundMaterial = {};
+		UniformBinding boundMaterialUniform = {};
 
 		IntroSort(g_render.drawItems, g_render.drawItemCount);
 
@@ -2242,12 +2286,11 @@ namespace ENGINE {
 
 				boundPassUniform = {};
 				boundObjectUniform = {};
-				boundBaseColorTexture = {};
-				boundBaseColorSampler = {};
+				boundMaterial = {};
+				boundMaterialUniform = {};
 			}
 
-			if(layout->passUniformRootIndex != kInvalidRootIndex &&
-				!SameUniformBinding(boundPassUniform, item.passUniforms)) {
+			if(layout->passUniformRootIndex != kInvalidRootIndex && !SameUniformBinding(boundPassUniform, item.passUniforms)) {
 				ENGINE_ASSERT(passBuffer);
 
 				g_render.cmdList->SetGraphicsRootConstantBufferView(
@@ -2257,8 +2300,7 @@ namespace ENGINE {
 				boundPassUniform = item.passUniforms;
 			}
 
-			if(layout->objectUniformRootIndex != kInvalidRootIndex &&
-				!SameUniformBinding(boundObjectUniform, item.objectUniforms)) {
+			if(layout->objectUniformRootIndex != kInvalidRootIndex && !SameUniformBinding(boundObjectUniform, item.objectUniforms)) {
 				ENGINE_ASSERT(objectBuffer);
 
 				g_render.cmdList->SetGraphicsRootConstantBufferView(
@@ -2268,28 +2310,40 @@ namespace ENGINE {
 				boundObjectUniform = item.objectUniforms;
 			}
 
-			if(layout->baseColorTextureRootIndex != kInvalidRootIndex &&
-				boundBaseColorTexture.value != mat->baseColorTexture.value) {
-				TextureResource* tex = GetTextureResource(mat->baseColorTexture);
-				ENGINE_ASSERT(tex);
+			if(boundMaterial.value != item.material.value) {
+				ENGINE_ASSERT(mat->materialTextureTable.gpu.ptr != 0);
+				ENGINE_ASSERT(mat->materialSamplerTable.gpu.ptr != 0);
+				
+				if(layout->materialUniformRootIndex != kInvalidRootIndex) {
+					ENGINE_ASSERT(mat->uniformBinding.handle.value != 0);
+				}
 
-				g_render.cmdList->SetGraphicsRootDescriptorTable(
-					layout->baseColorTextureRootIndex,
-					tex->srv.gpu);
+				if(layout->materialUniformRootIndex != kInvalidRootIndex && !SameUniformBinding(boundMaterialUniform, mat->uniformBinding)) {
+					BufferResource* materialBuffer = GetBufferResource(mat->uniformBinding.handle);
 
-				boundBaseColorTexture = mat->baseColorTexture;
-			}
+					ENGINE_ASSERT(materialBuffer);
 
-			if(layout->baseColorSamplerRootIndex != kInvalidRootIndex &&
-				boundBaseColorSampler.value != mat->baseColorSampler.value) {
-				SamplerResource* sampler = GetSamplerResource(mat->baseColorSampler);
-				ENGINE_ASSERT(sampler);
+					g_render.cmdList->SetGraphicsRootConstantBufferView(
+						layout->materialUniformRootIndex,
+						materialBuffer->gpuAddress +
+						mat->uniformBinding.offset);
 
-				g_render.cmdList->SetGraphicsRootDescriptorTable(
-					layout->baseColorSamplerRootIndex,
-					sampler->descriptor.gpu);
+					boundMaterialUniform = mat->uniformBinding;
+				}
 
-				boundBaseColorSampler = mat->baseColorSampler;
+				if(layout->materialTextureRootIndex != kInvalidRootIndex) {
+					g_render.cmdList->SetGraphicsRootDescriptorTable(
+						layout->materialTextureRootIndex,
+						mat->materialTextureTable.gpu);
+				}
+
+				if(layout->materialSamplerRootIndex != kInvalidRootIndex) {
+					g_render.cmdList->SetGraphicsRootDescriptorTable(
+						layout->materialSamplerRootIndex,
+						mat->materialSamplerTable.gpu);
+				}
+
+				boundMaterial = item.material;
 			}
 
 			DrawMesh(item.mesh);
@@ -2931,27 +2985,40 @@ namespace ENGINE {
 					break;
 				}
 
-				case PipelineBindingUsage::BaseColorTexture:
+				case PipelineBindingUsage::MaterialUniforms:
 				{
-					if(l.baseColorTextureRootIndex != kInvalidRootIndex) {
+					if(l.materialUniformRootIndex != kInvalidRootIndex) {
+						ENGINE_LOG_ERROR(
+							"[Render] Duplicate MaterialUniforms binding");
+						DestroyPipelineLayoutResource(l);
+						return {};
+					}
+
+					l.materialUniformRootIndex = i;
+					break;
+				}
+
+				case PipelineBindingUsage::MaterialTexture:
+				{
+					if(l.materialTextureRootIndex != kInvalidRootIndex) {
 						ENGINE_LOG_ERROR("[Render] Duplicate BaseColorTexture binding");
 						DestroyPipelineLayoutResource(l);
 						return {};
 					}
 
-					l.baseColorTextureRootIndex = i;
+					l.materialTextureRootIndex = i;
 					break;
 				}
 
-				case PipelineBindingUsage::BaseColorSampler:
+				case PipelineBindingUsage::MaterialSampler:
 				{
-					if(l.baseColorSamplerRootIndex != kInvalidRootIndex) {
+					if(l.materialSamplerRootIndex != kInvalidRootIndex) {
 						ENGINE_LOG_ERROR("[Render] Duplicate BaseColorSampler binding");
 						DestroyPipelineLayoutResource(l);
 						return {};
 					}
 
-					l.baseColorSamplerRootIndex = i;
+					l.materialSamplerRootIndex = i;
 					break;
 				}
 
@@ -3120,8 +3187,8 @@ namespace ENGINE {
 			return {};
 		}
 
-		PipelineResource* p = GetPipelineResource(desc.pipeline);
-		if(!p) {
+		PipelineResource* pipeline = GetPipelineResource(desc.pipeline);
+		if(!pipeline) {
 			ENGINE_LOG_ERROR("[Render] CreateMaterial failed: pipeline handle is stale or invalid");
 			return {};
 		}
@@ -3135,21 +3202,95 @@ namespace ENGINE {
 		MaterialResource& m = g_render.materials[GetRenderHandleIndex(handle.value)];
 		m.pipeline = desc.pipeline;
 
-		if(desc.baseColorTexture.value != 0) {
-			m.baseColorTexture = desc.baseColorTexture;
-		}
-		else {
-			ENGINE_LOG_WARN("[Render] No base color texture found: Using default");
-			m.baseColorTexture = g_render.defaultWhiteTexture;
+		m.constants = desc.constants;
+		m.uniformBuffer = desc.uniformBuffer;
+
+		PipelineLayoutResource* layout = GetPipelineLayoutResource(pipeline->layout);
+		ENGINE_ASSERT(layout);
+
+		if(layout->materialUniformRootIndex != kInvalidRootIndex) {
+			if(m.uniformBuffer.value == 0) {
+				ENGINE_LOG_ERROR("[Render] CreateMaterial failed: material layout requires material uniforms, but no uniformBuffer was provided");
+				DestroyMaterialResource(m);
+				return {};
+			}
+
+			m.uniformBinding =
+				Render_UploadUniformBufferData(
+					m.uniformBuffer,
+					&m.constants,
+					sizeof(m.constants));
+
+			if(m.uniformBinding.handle.value == 0) {
+				ENGINE_LOG_ERROR("[Render] CreateMaterial failed: material uniform upload failed");
+				DestroyMaterialResource(m);
+				return {};
+			}
 		}
 
-		if(desc.baseColorSampler.value != 0) {
-			m.baseColorSampler = desc.baseColorSampler;
+		for(u32 i = 0; i < kMaterialTextureSlotCount; ++i) {
+			if(desc.textures[i].value != 0) {
+				m.textures[i] = desc.textures[i];
+			}
+			else {
+				switch(static_cast<MaterialTextureSlot>(i)) {
+					case MaterialTextureSlot::BaseColor:
+						m.textures[i] = g_render.defaultWhiteTexture;
+						break;
+
+					case MaterialTextureSlot::Normal:
+						m.textures[i] = g_render.defaultFlatNormalTexture;
+						break;
+
+					case MaterialTextureSlot::MetallicRoughness:
+						m.textures[i] = g_render.defaultMetallicRoughnessTexture;
+						break;
+
+					case MaterialTextureSlot::Emissive:
+						m.textures[i] = g_render.defaultBlackTexture;
+						break;
+
+					default:
+						m.textures[i] = g_render.defaultWhiteTexture;
+						break;
+				}
+			}
+
+			if(desc.samplers[i].value != 0) {
+				m.samplers[i] = desc.samplers[i];
+			}
+			else {
+				m.samplers[i] = g_render.defaultLinearWrapSampler;
+			}
 		}
-		else {
-			ENGINE_LOG_WARN("[Render] No base color texture found: Using default");
-			m.baseColorSampler = g_render.defaultLinearWrapSampler;
+
+		m.materialTextureTable = AllocDescriptorBlock(g_render.cbvSrvUavHeap, kMaterialTextureSlotCount);
+
+		for(u32 i = 0; i < kMaterialTextureSlotCount; ++i) {
+			TextureResource* tex = GetTextureResource(m.textures[i]);
+			ENGINE_ASSERT(tex);
+
+			D3D12_CPU_DESCRIPTOR_HANDLE dst = m.materialTextureTable.cpu;
+			dst.ptr += static_cast<SIZE_T>(i) * g_render.cbvSrvUavHeap.descriptorSize;
+
+			g_render.device->CopyDescriptorsSimple(
+				1,
+				dst,
+				tex->srv.cpu,
+				D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 		}
+
+		m.materialSamplerTable = AllocDescriptorBlock(g_render.samplerHeap, 1);
+
+		SamplerResource* sampler = GetSamplerResource(m.samplers[static_cast<u32>(MaterialTextureSlot::BaseColor)]);
+
+		ENGINE_ASSERT(sampler);
+
+		g_render.device->CopyDescriptorsSimple(
+			1,
+			m.materialSamplerTable.cpu,
+			sampler->descriptor.cpu,
+			D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
 
 		return handle;
 	}
@@ -3407,6 +3548,20 @@ namespace ENGINE {
 	TextureHandle Render_GetDefaultWhiteTexture() {
 		return g_render.defaultWhiteTexture;
 	}
+
+	TextureHandle Render_GetDefaultBlackTexture() {
+		return g_render.defaultBlackTexture;
+	}
+
+	TextureHandle Render_GetDefaultFlatNormalTexture() {
+		return g_render.defaultFlatNormalTexture;
+	}
+
+	TextureHandle Render_GetDefaultMetallicRoughnessTexture() {
+		return g_render.defaultMetallicRoughnessTexture;
+	}
+
+	/// 
 
 	void Render_Submit(const DrawItem& item) {
 		if(g_render.drawItemCount >= kMaxDrawItems) {

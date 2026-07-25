@@ -86,6 +86,7 @@ namespace ENGINE {
     using TextureHandle = RenderHandle;
     using MaterialHandle = RenderHandle;
     using SamplerHandle = RenderHandle;
+    using FontHandle = RenderHandle;
 
 }
 

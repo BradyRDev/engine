@@ -2,6 +2,7 @@
 #define ENGINE_RENDER_TYPES_H_
 
 #include <engine_core/types.h>
+#include <engine_core/math_types.h>
 #include <engine_render/render_handles.h>
 #include <engine_render/render_states.h>
 
@@ -253,6 +254,49 @@ namespace ENGINE {
 	}
 
 	// ---------------------------------------------------------------------
+	// Material
+	// ---------------------------------------------------------------------
+
+	enum class MaterialTextureSlot : u8 {
+		BaseColor = 0,
+		Normal = 1,
+		MetallicRoughness = 2,
+		Emissive = 3,
+
+		Count
+	};
+
+	static constexpr u32 kMaterialTextureSlotCount = static_cast<u32>(MaterialTextureSlot::Count);
+
+	struct MaterialConstants {
+		Float4 baseColorFactor = { 1.0f, 1.0f, 1.0f, 1.0f };
+		Float4 emissiveFactor = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+		f32 metallicFactor = 1.0f;
+		f32 roughnessFactor = 1.0f;
+
+		f32 padding[2] = {};
+	};
+
+	struct MaterialDesc {
+		PipelineHandle pipeline = {};
+
+		TextureHandle textures[kMaterialTextureSlotCount] = {};
+		SamplerHandle samplers[kMaterialTextureSlotCount] = {};
+
+		MaterialConstants constants = {};
+		BufferHandle uniformBuffer = {};
+
+		const char* debugName = nullptr;
+	};
+
+	inline void SetMaterialTexture(MaterialDesc& desc, MaterialTextureSlot slot, TextureHandle texture, SamplerHandle sampler = {}) {
+		const u32 index = static_cast<u32>(slot);
+		desc.textures[index] = texture;
+		desc.samplers[index] = sampler;
+	}
+
+	// ---------------------------------------------------------------------
 	// Pipeline
 	// ---------------------------------------------------------------------
 
@@ -273,9 +317,10 @@ namespace ENGINE {
 		Unknown = 0,
 		PassUniforms,
 		ObjectUniforms,
-
-		BaseColorTexture,
-		BaseColorSampler
+		
+		MaterialUniforms,
+		MaterialTexture,
+		MaterialSampler,
 	};
 
 	enum class ShaderVisibility : u8 {
@@ -333,7 +378,7 @@ namespace ENGINE {
 			PipelineBinding::UniformBuffer,
 			PipelineBindingAccess::ReadOnly,
 			PipelineBindingUsage::PassUniforms,
-			0,
+			0, // b1
 			0,
 			1,
 			0,
@@ -344,7 +389,7 @@ namespace ENGINE {
 			PipelineBinding::UniformBuffer,
 			PipelineBindingAccess::ReadOnly,
 			PipelineBindingUsage::ObjectUniforms,
-			1,
+			1, // b1
 			0,
 			1,
 			0,
@@ -352,10 +397,10 @@ namespace ENGINE {
 		};
 
 		bindings[count++] = {
-			PipelineBinding::Texture,
+			PipelineBinding::UniformBuffer,
 			PipelineBindingAccess::ReadOnly,
-			PipelineBindingUsage::BaseColorTexture,
-			0,
+			PipelineBindingUsage::MaterialUniforms,
+			2, // b2
 			0,
 			1,
 			0,
@@ -363,10 +408,21 @@ namespace ENGINE {
 		};
 
 		bindings[count++] = {
+			PipelineBinding::Texture,
+			PipelineBindingAccess::ReadOnly,
+			PipelineBindingUsage::MaterialTexture,
+			0, // t0...t3
+			0,
+			kMaterialTextureSlotCount,
+			0,
+			ShaderVisibility::Pixel
+		};
+
+		bindings[count++] = {
 			PipelineBinding::Sampler,
 			PipelineBindingAccess::ReadOnly,
-			PipelineBindingUsage::BaseColorSampler,
-			0,
+			PipelineBindingUsage::MaterialSampler,
+			0, // s0
 			0,
 			1,
 			0,
@@ -379,17 +435,6 @@ namespace ENGINE {
 		desc.debugName = "DefaultGraphicsPipelineLayout";
 		return desc;
 	}
-
-	// ---------------------------------------------------------------------
-	// Material
-	// ---------------------------------------------------------------------
-
-	struct MaterialDesc {
-		PipelineHandle pipeline = {};
-		TextureHandle baseColorTexture = {};
-		SamplerHandle baseColorSampler = {};
-		const char* debugName = nullptr;
-	};
 
 	// ---------------------------------------------------------------------
 	// Sampler

@@ -48,8 +48,11 @@ namespace ENGINE {
 	TextureHandle Render_CreateTexture2D(const TextureDesc& desc);
 	void Render_DestroyTexture(TextureHandle handle);
 
-	// Temp
+	// Default Textures
 	TextureHandle Render_GetDefaultWhiteTexture();
+	TextureHandle Render_GetDefaultBlackTexture();
+	TextureHandle Render_GetDefaultFlatNormalTexture();
+	TextureHandle Render_GetDefaultMetallicRoughnessTexture();
 
 }
 

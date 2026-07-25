@@ -1,0 +1,5 @@
+add_subdirectory(tool_core)
+add_subdirectory(font_compiler)
+add_subdirectory(wm_assetc)
+# add_subdirectory(mesh_importer)
+# add_subdirectory(asset_packer)

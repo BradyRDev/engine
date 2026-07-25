@@ -1128,6 +1128,7 @@ struct TriangleDemo {
     ENGINE::BufferHandle passCB = {};
     ENGINE::UniformBinding passObjBinding = {};
     ENGINE::BufferHandle objectCB = {};
+    ENGINE::BufferHandle materialCB = {};
 };
 
 static TriangleDemo g_triangle;
@@ -1189,7 +1190,7 @@ static bool InitTriangleDemo(void* user) {
     g_triangle.vs = Render_CreateShader(vsDesc);
     if(g_triangle.vs.value == 0)
         return false;
-
+      
     ShaderDesc psDesc = {};
     psDesc.path = "assets/shaders/triangle.hlsl";
     psDesc.entry = "PS_Main";
@@ -1218,6 +1219,8 @@ static bool InitTriangleDemo(void* user) {
     if(g_triangle.pipeline.value == 0)
         return false;
 
+
+    // Texture and Material Creation
     const ENGINE::u32 checkerPixels[4] = {
     0xFFFF00FFu, 0xFF00FFFFu,
     0xFF00FFFFu, 0xFFFF00FFu,
@@ -1243,15 +1246,29 @@ static bool InitTriangleDemo(void* user) {
     if(g_triangle.checkerSampler.value == 0)
         return false;
 
+
+
     MaterialDesc matDesc = {};
     matDesc.pipeline = g_triangle.pipeline;
-    matDesc.baseColorTexture = g_triangle.checkerTexture;
-    matDesc.baseColorSampler = g_triangle.checkerSampler;
+
+    SetMaterialTexture(matDesc, MaterialTextureSlot::BaseColor, g_triangle.checkerTexture, g_triangle.checkerSampler);
     matDesc.debugName = "PyramidMaterial";
+
+    matDesc.constants.baseColorFactor = { 0.0f, 1.0f, 0.0f, 1.0f };
+    matDesc.constants.emissiveFactor = { 1.0f, 0.0f, 0.0f, 1.0f };
+
+    g_triangle.materialCB = Render_CreateBuffer(MakeConstantBufferDesc(64 * 1024, nullptr, "TriangleMaterialUniforms", ENGINE::BufferUploadMode::PersistentArena));
+
+    if(g_triangle.materialCB.value == 0)
+        return false;
+
+    matDesc.uniformBuffer = g_triangle.materialCB;
 
     g_triangle.material = Render_CreateMaterial(matDesc);
     if(g_triangle.material.value == 0)
         return false;
+
+    // Mesh Creation
 
     MeshDesc mesh = {};
     mesh.vertexData = verts;
@@ -1271,6 +1288,8 @@ static bool InitTriangleDemo(void* user) {
     g_triangle.mesh = Render_CreateMesh(mesh);
     if(g_triangle.mesh.value == 0)
         return false;
+
+    //Constant Buffer Creation
 
     g_triangle.passCB = Render_CreateBuffer(MakeConstantBufferDesc(64 * 1024, nullptr, "TrianglePassUniforms", ENGINE::BufferUploadMode::PersistentArena));
     g_triangle.objectCB = Render_CreateBuffer(MakeConstantBufferDesc(64 * 1024, nullptr, "TriangleObjectUniforms"));
@@ -1308,6 +1327,7 @@ static void ShutdownTriangleDemo(void* user) {
 
     Render_DestroyBuffer(g_triangle.objectCB);
     Render_DestroyBuffer(g_triangle.passCB);
+    Render_DestroyBuffer(g_triangle.materialCB);
     Render_DestroyMesh(g_triangle.mesh);
 
     Render_DestroySampler(g_triangle.checkerSampler);
