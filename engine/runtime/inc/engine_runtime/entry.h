@@ -1,7 +1,7 @@
 #ifndef ENGINE_ENTRY_H_
 #define ENGINE_ENTRY_H_
 
-#include <engine_core/types.h>
+#include <core/types.h>
 
 namespace ENGINE {
 

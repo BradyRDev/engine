@@ -1,5 +1,5 @@
-#include <engine_core/log.h>
-#include <engine_core/math.h>
+#include <core/log.h>
+#include <core/math.h>
 #include <engine_platform/input.h>
 #include <engine_runtime/runtime.h>
 #include <engine_runtime/entry.h>
@@ -10,7 +10,7 @@
 #include <atomic>
 #include <thread>
 #include <engine_job_system/jobs.h>
-#include <engine_core/thread_util.h>
+#include <core/thread_util.h>
 
 #include <engine_asset/asset_manager.h>
 

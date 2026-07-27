@@ -1,6 +1,8 @@
 #include "font_compiler.h"
+#include "font_types.h"
 #include "font_file.h"
 #include "font_parser.h"
+#include "font_endian.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -73,6 +75,14 @@ namespace WM {
             return false;
         }
 
+        const FontOffsetTable& offsetTable = parseResult.offsetTable;
+        const FontHeadTable& headTable = parseResult.head;
+        const FontMaxpTable& maxpTable = parseResult.maxp;
+        const uint64_t locaEntryCount = static_cast<uint64_t>(maxpTable.numGlyphs) + 1ull;
+        const uint64_t locaEntrySize = headTable.indexToLocFormat == 0 ? 2ull : 4ull;
+
+        const uint64_t expectedLocaSize = locaEntryCount * locaEntrySize;
+
         const FontOffsetTable& table = parseResult.offsetTable;
 
         std::printf("Input:        %s\n", desc.inputPath);
@@ -103,9 +113,40 @@ namespace WM {
                 record.checksum);
         }
 
-        std::printf("\nValidation succeeded.\n");
-        
+        std::printf("\nHEAD Table\n");
+        std::printf("Version:          %.4f\n", Fixed16_16ToDouble(headTable.version));
+        std::printf("FontRevision:     %.4f\n", Fixed16_16ToDouble(headTable.fontRevision));
+        std::printf("MagicNumber:      0x%08X\n", headTable.magicNumber);
+        std::printf("Flags:            0x%04X\n", headTable.flags);
+        std::printf("UnitsPerEm:       %u\n", headTable.unitsPerEm);
+        std::printf("Bounds:           (%d, %d) to (%d, %d)\n",
+            headTable.xMin,
+            headTable.yMin,
+            headTable.xMax,
+            headTable.yMax);
 
+        std::printf("MacStyle:         0x%04X\n", headTable.macStyle);
+        std::printf("LowestRecPPEM:    %u\n", headTable.lowestRecPPEM);
+        std::printf("DirectionHint:    %d\n", headTable.fontDirectionHint);
+        std::printf("IndexToLocFormat: %d (%s offsets)\n", 
+            headTable.indexToLocFormat, 
+            headTable.indexToLocFormat == 0
+            ? "16-bit"
+            : "32-bit");
+
+        std::printf("GlyphDataFormat:  %d\n", headTable.glyphDataFormat);
+
+        std::printf("\nMAXP Table\n");
+        std::printf("Version:          %s\n", FontMaxpVersion_ToString(maxpTable.parsedVersion));
+        std::printf("GlyphCount:       %u\n", maxpTable.numGlyphs);
+
+        std::printf("\nLOCA Validation\n");
+        std::printf("Entries:          %llu\n", static_cast<unsigned long long>(locaEntryCount));
+        std::printf("EntrySize:        %llu bytes\n", static_cast<unsigned long long>(locaEntrySize));
+        std::printf("ExpectedSize:     %llu bytes\n", static_cast<unsigned long long>(expectedLocaSize));
+        std::printf("ActualSize:       %u bytes\n", parseResult.locaRecord.length);
+
+        std::printf("\nValidation succeeded.\n");
         FontFile_Free(&fontFile);
 
         return true;

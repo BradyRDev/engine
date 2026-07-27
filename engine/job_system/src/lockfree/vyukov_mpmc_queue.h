@@ -2,11 +2,11 @@
 #define ENGINE_VYUKOV_MPMC_QUEUE_H_
 
 #include <atomic>
-#include <engine_core/types.h>
-#include <engine_core/assert.h>
-#include <engine_core/memory.h>
-#include <engine_core/thread_util.h>
-#include <engine_core/bit_util.h>
+#include <core/types.h>
+#include <core/assert.h>
+#include <core/memory.h>
+#include <core/thread_util.h>
+#include <core/bit_util.h>
 #include <engine_job_system/job_types.h>
 
 namespace ENGINE {

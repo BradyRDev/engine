@@ -1,7 +1,7 @@
 #ifndef ENGINE_RENDER_HANDLES_H_
 #define ENGINE_RENDER_HANDLES_H_
 
-#include <engine_core/types.h>
+#include <core/types.h>
 
 namespace ENGINE {
 

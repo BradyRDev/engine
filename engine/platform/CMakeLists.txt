@@ -20,7 +20,7 @@ target_include_directories(engine_platform
 
 target_link_libraries(engine_platform
   PUBLIC
-    engine_core
+    core
 )
 
 if (WIN32)

@@ -1,0 +1,24 @@
+#ifndef WM_FONT_ENDIAN_H_
+#define WM_FONT_ENDIAN_H_
+
+#include <cstdint>
+
+namespace WM {
+    inline uint16_t ReadBigEndian16(const uint8_t* p) {
+        return(uint16_t(p[0]) << 8) | uint16_t(p[1]);
+    }
+
+    inline uint32_t ReadBigEndian32(const uint8_t* p) {
+        return(uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
+    }
+
+    inline int16_t ReadSignedBigEndian16(const uint8_t* p) {
+        return static_cast<int16_t>(ReadBigEndian16(p));
+    }
+
+    inline double Fixed16_16ToDouble(uint32_t value) {
+        return static_cast<double>(value) / 65536.0;
+    }
+}
+
+#endif

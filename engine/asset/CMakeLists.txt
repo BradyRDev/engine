@@ -20,7 +20,7 @@ target_include_directories(engine_asset
 
 target_link_libraries(engine_asset
   PUBLIC
-    engine_core
+    core
     engine_job_system
 )
 

@@ -1,8 +1,8 @@
 #include <engine_asset/asset_manager.h>
 
-#include <engine_core/assert.h>
-#include <engine_core/log.h>
-#include <engine_core/string_view.h>
+#include <core/assert.h>
+#include <core/log.h>
+#include <core/string_view.h>
 #include <engine_job_system/jobs.h>
 
 namespace ENGINE {

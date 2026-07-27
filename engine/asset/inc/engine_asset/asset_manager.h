@@ -1,11 +1,11 @@
 #ifndef ENGINE_ASSET_MANAGER_H_
 #define ENGINE_ASSET_MANAGER_H_
 
-#include <engine_core/hash_map.h>
-#include <engine_core/array.h>
-#include <engine_core/string.h>
-#include <engine_core/memory.h>
-#include <engine_core/types.h>
+#include <core/hash_map.h>
+#include <core/array.h>
+#include <core/string.h>
+#include <core/memory.h>
+#include <core/types.h>
 
 #include <engine_asset/asset_handle.h>
 #include <engine_asset/asset_type.h>

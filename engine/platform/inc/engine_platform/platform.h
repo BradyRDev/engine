@@ -1,8 +1,8 @@
 #ifndef ENGINE_PLATFORM_H_
 #define ENGINE_PLATFORM_H_
 
-#include <engine_core/types.h>
-#include <engine_core/error.h>
+#include <core/types.h>
+#include <core/error.h>
 
 namespace ENGINE::PLATFORM {
 

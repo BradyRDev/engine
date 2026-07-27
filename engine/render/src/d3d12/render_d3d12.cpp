@@ -2,10 +2,10 @@
 //#include <engine_render/render_formats.h>
 //#include <engine_render/render_math.h>
 
-#include <engine_core/assert.h>
-#include <engine_core/log.h>
-#include <engine_core/types.h>
-#include <engine_core/algorithm.h>
+#include <core/assert.h>
+#include <core/log.h>
+#include <core/types.h>
+#include <core/algorithm.h>
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

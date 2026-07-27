@@ -1,9 +1,9 @@
 #ifndef ENGINE_ASSET_TYPE_H_
 #define ENGINE_ASSET_TYPE_H_
 
-#include <engine_core/string_view.h>
-#include <engine_core/string.h>
-#include <engine_core/array.h>
+#include <core/string_view.h>
+#include <core/string.h>
+#include <core/array.h>
 
 #include <engine_asset/asset_handle.h>
 

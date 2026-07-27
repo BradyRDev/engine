@@ -1,12 +1,12 @@
 #ifndef ENGINE_RUNTIME_H_
 #define ENGINE_RUNTIME_H_
 
-#include <engine_core/types.h>
-#include <engine_core/config.h>
-#include <engine_core/clock.h>
-#include <engine_core/array.h>
-#include <engine_core/memory.h>
-#include <engine_core/arena.h>
+#include <core/types.h>
+#include <core/config.h>
+#include <core/clock.h>
+#include <core/array.h>
+#include <core/memory.h>
+#include <core/arena.h>
 #include <engine_platform/platform.h>
 #include <engine_job_system/job_config.h>
 

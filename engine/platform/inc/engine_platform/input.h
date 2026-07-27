@@ -1,8 +1,8 @@
 #ifndef ENGINE_INPUT_H_
 #define ENGINE_INPUT_H_
 
-#include <engine_core/types.h>
-#include <engine_core/error.h>
+#include <core/types.h>
+#include <core/error.h>
 
 namespace ENGINE::PLATFORM {
 

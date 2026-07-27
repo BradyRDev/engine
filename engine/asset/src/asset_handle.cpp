@@ -1,6 +1,6 @@
 #include <engine_asset/asset_handle.h>
 
-#include <engine_core/assert.h>
+#include <core/assert.h>
 
 // Minimal xxHash64 implementation (single-file, no STL).
 // This is a compact implementation of the xxHash64 algorithm.

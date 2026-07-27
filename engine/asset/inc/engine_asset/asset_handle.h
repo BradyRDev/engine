@@ -1,8 +1,8 @@
 #ifndef ENGINE_ASSET_STATE_H_
 #define ENGINE_ASSET_STATE_H_
 
-#include <engine_core/types.h>
-#include <engine_core/string_view.h>
+#include <core/types.h>
+#include <core/string_view.h>
 
 namespace ENGINE {
 

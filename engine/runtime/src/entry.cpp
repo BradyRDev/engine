@@ -1,11 +1,11 @@
 #include <engine_runtime/entry.h>
-#include <engine_core/log.h>
-#include <engine_core/memory.h>
-#include <engine_core/heap_allocator.h>
+#include <core/log.h>
+#include <core/memory.h>
+#include <core/heap_allocator.h>
 
 #if !defined(NDEBUG)
     #include <engine_platform/debug_console.h>
-    #include <engine_core/alloc_tracking.h>
+    #include <core/alloc_tracking.h>
 #endif
 
 namespace ENGINE {

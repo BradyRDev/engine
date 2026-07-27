@@ -1,16 +1,9 @@
 #include "font_parser.h"
+#include "font_endian.h"
 
 #include <cstdio>
 
 namespace WM {
-
-    inline uint16_t ReadBigEndian16(const uint8_t* p) {
-        return(uint16_t(p[0]) << 8) | uint16_t(p[1]);
-    }
-
-    inline uint32_t ReadBigEndian32(const uint8_t* p) {
-        return(uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
-    }
 
     inline uint32_t Font_MakeTag(char a, char b, char c, char d) {
         return (uint32_t(uint8_t(a)) << 24) | (uint32_t(uint8_t(b)) << 16) | (uint32_t(uint8_t(c)) << 8) | uint32_t(uint8_t(d));
@@ -42,6 +35,29 @@ namespace WM {
         if(length > file.size - offset)
             return false;
 
+        return true;
+    }
+
+    static bool FontParser_FindRequiredTable(const FontParseResult& result, uint32_t tag, FontTableRecord* outRecord) {
+        if(!outRecord) {
+            std::printf("Font parser error: output table record is null.\n");
+            return false;
+        }
+
+        const FontTableRecord* record = FontParser_FindTable(result, tag);
+
+        if(!record) {
+            char tagString[5] = {};
+            FontTag_ToString(tag, tagString);
+
+            std::printf(
+                "Font parser error: required '%s' table is missing.\n",
+                tagString);
+
+            return false;
+        }
+
+        *outRecord = *record;
         return true;
     }
 
@@ -88,6 +104,7 @@ namespace WM {
 
         *outResult = {};
 
+        FontParseResult result = {};
         const uint8_t* data = file.data;
 
         FontOffsetTable table = {};
@@ -121,11 +138,11 @@ namespace WM {
             return false;
         }
 
-        outResult->type = type;
-        outResult->offsetTable = table;
-        outResult->tableCount = table.numTables;
+        result.type = type;
+        result.offsetTable = table;
+        result.tableCount = table.numTables;
 
-        for(uint32_t i = 0; i < outResult->tableCount; ++i) {
+        for(uint32_t i = 0; i < result.tableCount; ++i) {
             const uint64_t recordOffset = 12ull + uint64_t(i) * 16ull;
             const uint8_t* recordData = data + recordOffset;
 
@@ -146,13 +163,41 @@ namespace WM {
                     record.length,
                     static_cast<unsigned long long>(file.size));
 
-                *outResult = {};
                 return false;
             }
 
-            outResult->tables[i] = record;
+            result.tables[i] = record;
         }
 
+        if(!FontParser_FindRequiredTable(result, Font_MakeTag('h', 'e', 'a', 'd'), &result.headRecord) ||
+            !FontParser_FindRequiredTable(result, Font_MakeTag('m', 'a', 'x', 'p'), &result.maxpRecord) ||
+            !FontParser_FindRequiredTable(result, Font_MakeTag('l', 'o', 'c', 'a'), &result.locaRecord) ||
+            !FontParser_FindRequiredTable(result, Font_MakeTag('g', 'l', 'y', 'f'), &result.glyfRecord)) {
+            return false;
+        }
+
+        if(!FontHeadTable_Parse(file, result.headRecord, &result.head)) {
+            return false;
+        }
+
+        if(!FontMaxpTable_Parse(file, result.maxpRecord, &result.maxp)) {
+            return false;
+        }
+
+        const uint64_t locaEntryCount = uint64_t(result.maxp.numGlyphs) + 1ull;
+        const uint64_t locaEntrySize = result.head.indexToLocFormat == 0 ? 2ull : 4ull;
+        const uint64_t expectedLocaSize = locaEntryCount * locaEntrySize;
+
+        if(result.locaRecord.length < expectedLocaSize) {
+            std::printf(
+                "Font parser error: 'loca' table is too small. Expected at least %llu bytes, found %u.\n",
+                static_cast<unsigned long long>(expectedLocaSize),
+                result.locaRecord.length);
+
+            return false;
+        }
+
+        *outResult = result;
         return true;
     }
 

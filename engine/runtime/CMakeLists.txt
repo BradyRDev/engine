@@ -17,6 +17,7 @@ target_include_directories(engine_runtime
 
 target_link_libraries(engine_runtime
   PUBLIC
+    core
     engine_asset
     engine_render
 )

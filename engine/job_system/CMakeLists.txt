@@ -20,7 +20,7 @@ target_include_directories(engine_job_system
 
 target_link_libraries(engine_job_system
   PUBLIC
-    engine_core
+    core
     engine_platform
 )
 

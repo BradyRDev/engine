@@ -1,12 +1,12 @@
 #include <engine_runtime/runtime.h>
-#include <engine_core/log.h>
-#include <engine_core/error.h>
-#include <engine_core/memory.h>
-#include <engine_core/arena.h>
+#include <core/log.h>
+#include <core/error.h>
+#include <core/memory.h>
+#include <core/arena.h>
 #include "shutdown.h"
 #include <engine_platform/input.h>
 #include <engine_job_system/jobs.h>
-#include <engine_core/alloc_tracking.h>
+#include <core/alloc_tracking.h>
 #include <engine_render/render.h>
 
 namespace ENGINE {

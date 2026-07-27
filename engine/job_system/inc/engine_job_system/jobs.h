@@ -1,7 +1,7 @@
 #ifndef ENGINE_JOBS_H_
 #define ENGINE_JOBS_H_
 
-#include <engine_core/memory.h>
+#include <core/memory.h>
 #include <engine_job_system/job_config.h>
 #include <engine_job_system/job_types.h>
 

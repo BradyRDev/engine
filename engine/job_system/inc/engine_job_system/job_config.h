@@ -1,7 +1,7 @@
 #ifndef ENGINE_JOB_CONFIG_H_
 #define ENGINE_JOB_CONFIG_H_
 
-#include <engine_core/types.h>
+#include <core/types.h>
 
 namespace ENGINE {
 

@@ -1,8 +1,8 @@
 #ifndef ENGINE_RENDER_TYPES_H_
 #define ENGINE_RENDER_TYPES_H_
 
-#include <engine_core/types.h>
-#include <engine_core/math_types.h>
+#include <core/types.h>
+#include <core/math_types.h>
 #include <engine_render/render_handles.h>
 #include <engine_render/render_states.h>
 

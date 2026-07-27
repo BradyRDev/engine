@@ -1,8 +1,8 @@
 #ifndef ENGINE_SHUTDOWN_H_
 #define ENGINE_SHUTDOWN_H_
 
-#include <engine_core/types.h>
-#include <engine_core/array.h>
+#include <core/types.h>
+#include <core/array.h>
 #include <functional>
 #include <utility>
 
