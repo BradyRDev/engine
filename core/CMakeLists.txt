@@ -22,7 +22,6 @@ target_sources(core
     "inc/core/types.h"
     "inc/core/clock.h"
     "inc/core/error.h"
-    "inc/core/config.h"
     "inc/core/memory.h"
     "inc/core/arena.h"
     "inc/core/array.h"

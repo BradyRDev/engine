@@ -2,7 +2,7 @@
 #define ENGINE_RUNTIME_H_
 
 #include <core/types.h>
-#include <core/config.h>
+#include <engine_runtime/config.h>
 #include <core/clock.h>
 #include <core/array.h>
 #include <core/memory.h>
@@ -18,7 +18,7 @@ namespace ENGINE {
         i32 height = 720;
         bool resizable = true;
 
-        EngineConfig config{};
+        RuntimeConfig config{};
         JobSystemConfig jobs{};
 
         struct MemoryConfig {

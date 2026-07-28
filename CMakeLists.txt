@@ -23,10 +23,6 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
 # Include sub-projects.
 add_subdirectory ("core")
-add_subdirectory ("engine/platform")
-add_subdirectory ("engine/runtime")
-add_subdirectory ("engine/job_system")
-add_subdirectory ("engine/asset")
-add_subdirectory ("engine/render")
+add_subdirectory ("engine")
 add_subdirectory ("sandbox")
 add_subdirectory ("tools")

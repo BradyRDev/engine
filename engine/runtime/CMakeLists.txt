@@ -8,6 +8,7 @@ target_sources(engine_runtime
   PUBLIC
     "inc/engine_runtime/runtime.h"
     "inc/engine_runtime/entry.h"
+    "inc/engine_runtime/config.h"
 )
 
 target_include_directories(engine_runtime

@@ -8,5 +8,5 @@ target_compile_features(wm_tool_core PUBLIC cxx_std_20)
 
 target_link_libraries(wm_tool_core
     PUBLIC
-    engine_core
+    core
 )

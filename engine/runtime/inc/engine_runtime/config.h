@@ -5,7 +5,7 @@
 
 namespace ENGINE {
 
-    struct EngineConfig {
+    struct RuntimeConfig {
         // Clamp big dt spikes (debugger pause, alt-tab, resize stalls)
         f64 maxDeltaSeconds = 0.25;
 
