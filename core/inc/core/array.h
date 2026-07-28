@@ -30,7 +30,7 @@
 /// - Operations that do not reallocate preserve pointers/references/iterators.
 ///
 /// **Failure model:** Allocation failures trigger assertions in Debug builds.
-namespace Core {
+namespace Container {
 
     /// Dynamic contiguous array of elements of type `T`.
     ///
@@ -51,12 +51,12 @@ namespace Core {
 
         /// Construct an empty array using a specific allocator.
         /// @param alloc Allocator to use for storage. May be null (lazy default on first growth).
-        explicit Array(Allocator* alloc) : m_alloc(alloc) {}
+        explicit Array(Memory::Allocator* alloc) : m_alloc(alloc) {}
 
         /// Construct an array and reserve capacity.
         /// @param alloc Allocator to use for storage. May be null (lazy default on first growth).
         /// @param reserveCnt Initial capacity to reserve.
-        Array(Allocator* alloc, u64 reserveCnt) : m_alloc(alloc) {
+        Array(Memory::Allocator* alloc, u64 reserveCnt) : m_alloc(alloc) {
             this->reserve(reserveCnt);
         }
 
@@ -89,14 +89,14 @@ namespace Core {
         ///
         /// **Precondition:** Array must be empty (`size() == 0`).
         /// @warning Changing allocators for a non-empty array would require re-homing storage.
-        void setAllocator(Allocator* alloc) {
+        void setAllocator(Memory::Allocator* alloc) {
             // Only safe to change allocator when empty (or you implement re-home).
             CORE_ASSERT(m_size == 0 && "setAllocator only allowed when Array is empty");
             this->m_alloc = alloc;
         }
 
         /// Get the allocator used by this array (may be null until first growth).
-        Allocator* allocator() const { return this->m_alloc; }
+        Memory::Allocator* allocator() const { return this->m_alloc; }
 
         /// Number of elements currently stored.
         u64 size() const { return this->m_size; }
@@ -245,7 +245,7 @@ namespace Core {
         void release() { this->destroy_and_free(); }
 
     private:
-        Allocator* m_alloc = nullptr;
+        Memory::Allocator* m_alloc = nullptr;
         T* m_data = nullptr;
         u64 m_size = 0;
         u64 m_capacity = 0;
@@ -281,7 +281,7 @@ namespace Core {
 
             // Free the whole buffer
             CORE_ASSERT(m_alloc && "Array has data but no allocator");
-            Core::Free(m_alloc, m_data, sizeof(T) * m_capacity, alignof(T));
+            Memory::Free(m_alloc, m_data, sizeof(T) * m_capacity, alignof(T));
 
             this->m_data = nullptr;
             this->m_size = 0;
@@ -309,7 +309,7 @@ namespace Core {
         void grow_to(u64 newCap) {
             CORE_ASSERT(newCap > this->m_capacity);
             if(!m_alloc)
-                this->m_alloc = GetDefaultAllocator();
+                this->m_alloc = Memory::GetDefaultAllocator();
 
             const u64 newBytes = sizeof(T) * newCap;
             const u64 oldBytes = sizeof(T) * this->m_capacity;
@@ -318,11 +318,11 @@ namespace Core {
                 void* newMem = nullptr;
 
                 if(m_alloc->realloc) {
-                    newMem = Core::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(T));
+                    newMem = Memory::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(T));
                 }
 
                 if(!newMem) {
-                    newMem = Core::Alloc(this->m_alloc, newBytes, alignof(T));
+                    newMem = Memory::Alloc(this->m_alloc, newBytes, alignof(T));
                     if(!newMem) {
                         CORE_LOG_ERROR(
                             "Array::grow_to FAILED (trivial): newCap=%llu oldCap=%llu size=%llu oldBytes=%llu newBytes=%llu alloc=%s (%p)",
@@ -340,7 +340,7 @@ namespace Core {
 
                     if(m_data && oldBytes) {
                         std::memcpy(newMem, this->m_data, sizeof(T) * this->m_size);
-                        Core::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
+                        Memory::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
                     }
                 }
 

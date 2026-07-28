@@ -10,7 +10,7 @@ namespace ENGINE {
 
     // Computes xxHash64 over the bytes of the StringView.
     // Seed can be 0 for deterministic engine-wide IDs.
-    AssetId AssetId_FromString(Core::StringView s, u64 seed = 0);
+    AssetId AssetId_FromString(Container::StringView s, u64 seed = 0);
 
     struct AssetHandle {
         u32 index = 0xFFFFFFFFu;

@@ -269,8 +269,8 @@ namespace ENGINE {
 	static constexpr u32 kMaterialTextureSlotCount = static_cast<u32>(MaterialTextureSlot::Count);
 
 	struct MaterialConstants {
-		Core::Float4 baseColorFactor = { 1.0f, 1.0f, 1.0f, 1.0f };
-		Core::Float4 emissiveFactor = { 0.0f, 0.0f, 0.0f, 1.0f };
+		Math::Float4 baseColorFactor = { 1.0f, 1.0f, 1.0f, 1.0f };
+		Math::Float4 emissiveFactor = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 		f32 metallicFactor = 1.0f;
 		f32 roughnessFactor = 1.0f;

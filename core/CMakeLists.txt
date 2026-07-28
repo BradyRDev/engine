@@ -3,10 +3,10 @@ add_library (core STATIC)
 
 target_sources(core
 	PRIVATE
-    "src/win32/log_win32.cpp"
-    "src/win32/clock_win32.cpp"
-    "src/win32/error_win32.cpp"
-    "src/win32/thread_util_win32.cpp"
+    "src/windows/log_win32.cpp"
+    "src/windows/clock_win32.cpp"
+    "src/windows/error_win32.cpp"
+    "src/windows/thread_util_win32.cpp"
     "src/error.cpp"
     "src/memory.cpp"
     "src/arena.cpp"

@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace Core {
+namespace Memory {
 
     static inline u64 MaxU64(u64 a, u64 b) { return (a > b) ? a : b; }
 
@@ -35,7 +35,7 @@ namespace Core {
         if(align == 0) align = 16;
         align = MaxU64(align, (u64)alignof(void*));
 
-        if(!IsPow2(align))
+        if(!Bit::IsPow2(align))
             return false;
 
         // Make sure blocks can hold the freelist pointer.
@@ -43,7 +43,7 @@ namespace Core {
         const u64 payload = (blockSize < minBlock) ? minBlock : blockSize;
 
         // Stride must be aligned so each block start satisfies alignment.
-        const u64 stride = AlignUp(payload, align);
+        const u64 stride = Bit::AlignUp(payload, align);
 
         const u64 totalBytes = stride * blockCount;
 
@@ -152,11 +152,11 @@ namespace Core {
 
         // Harden align in ALL builds
         if(align == 0) align = (u64)alignof(void*);
-        if(!IsPow2(align))
+        if(!Bit::IsPow2(align))
             return nullptr;
 
 #if !defined(NDEBUG)
-        CORE_ASSERT(IsPow2(align));
+        CORE_ASSERT(Bit::IsPow2(align));
 #endif
 
         // STRICT: only allow requests up to payloadSize (not stride)
@@ -195,11 +195,11 @@ namespace Core {
 
         // Harden align in ALL builds
         if(align == 0) align = (u64)alignof(void*);
-        if(!IsPow2(align))
+        if(!Bit::IsPow2(align))
             return; // or ENGINE_ASSERT(false) if you prefer to catch hard
 
 #if !defined(NDEBUG)
-        CORE_ASSERT(IsPow2(align));
+        CORE_ASSERT(Bit::IsPow2(align));
 
         CORE_ASSERT(PtrInPool(*p, ptr) && "Pointer not from this pool");
         CORE_ASSERT(PtrIsBlockStart(*p, ptr) && "Pointer not aligned to pool block start");

@@ -13,7 +13,7 @@ namespace ENGINE {
 
     void Runtime::ensureAllocator() {
         if(!this->m_alloc)
-            this->m_alloc = Core::GetDefaultAllocator();
+            this->m_alloc = Memory::GetDefaultAllocator();
 
         // Only set allocators when arrays are empty (setAllocator asserts this)
         if(this->m_inits.allocator() == nullptr) {
@@ -66,7 +66,7 @@ namespace ENGINE {
 
 #if !defined(NDEBUG)
         // Main thread = runtime thread
-        Core::TrackingSetThreadTag(Core::AllocTag::Runtime);
+        Memory::TrackingSetThreadTag(Memory::AllocTag::Runtime);
 #endif
 
         ShutdownStack stack(this->m_alloc);
@@ -151,7 +151,7 @@ namespace ENGINE {
 
         // ---- Job system init ----
         // Use runtime allocator (defaults to tracked heap in debug via entry.cpp)
-        Core::Allocator* jsAlloc = this->m_alloc;
+        Memory::Allocator* jsAlloc = this->m_alloc;
 
         // cfg could be from m_desc.jobs if you add it to RuntimeDesc, otherwise make a local default
         JobSystemConfig cfg = this->m_desc.jobs;
@@ -233,15 +233,15 @@ namespace ENGINE {
             // 4) Run phases
 #if !defined(NDEBUG)
             {
-                Core::TrackingTagScope scope(Core::AllocTag::Runtime);
+                Memory::TrackingTagScope scope(Memory::AllocTag::Runtime);
                 for(const auto& cb : this->m_preTicks)  cb.fn(cb.user, dt);
             }
             {
-                Core::TrackingTagScope scope(Core::AllocTag::Runtime);
+                Memory::TrackingTagScope scope(Memory::AllocTag::Runtime);
                 for(const auto& cb : this->m_ticks)     cb.fn(cb.user, dt);
             }
             {
-                Core::TrackingTagScope scope(Core::AllocTag::Runtime);
+                Memory::TrackingTagScope scope(Memory::AllocTag::Runtime);
                 for(const auto& cb : this->m_postTicks) cb.fn(cb.user, dt);
             }
 #else

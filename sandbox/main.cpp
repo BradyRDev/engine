@@ -55,7 +55,7 @@ static void Test_Jobs_StealStorm_TinyJobs() {
         auto* s = (std::atomic<u64>*)p;
         s->fetch_add(1, std::memory_order_relaxed);
         // keep job tiny but not empty
-        Core::CpuRelax();
+        Thread::CpuRelax();
     };
 
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
@@ -161,7 +161,7 @@ static void Test_Jobs_NestedParallelFor_Pyramid() {
             auto* l = (std::atomic<u64>*)u;
             // small but real work
             l->fetch_add((u64)(j + 1), std::memory_order_relaxed);
-            Core::CpuRelax();
+            Thread::CpuRelax();
         };
 
         ENGINE::JobCounter* inner = ENGINE::Jobs_ParallelFor(0, InnerN, InnerGrain, innerFn, &local);
@@ -196,7 +196,7 @@ static void Test_Jobs_SharedCounter_ProducersWaiters() {
         auto* d = (std::atomic<u32>*)p;
         d->fetch_add(1, std::memory_order_relaxed);
         // tiny noise
-        Core::CpuRelax();
+        Thread::CpuRelax();
     };
 
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
@@ -246,7 +246,7 @@ static void Test_Jobs_DequePressure_SpillAndSteal() {
         s->fetch_add(1, std::memory_order_relaxed);
 
         // Encourage interleavings
-        Core::CpuRelax();
+        Thread::CpuRelax();
     };
 
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
@@ -268,7 +268,7 @@ struct RecNode {
     int fanout;
     std::atomic<u32>* visited;
     ENGINE::JobCounter* counter;
-    Core::Allocator* alloc;
+    Memory::Allocator* alloc;
 };
 
 static void RecursiveFanOutFn(void* p) {
@@ -278,7 +278,7 @@ static void RecursiveFanOutFn(void* p) {
 
     if(n->depth > 0) {
         for(int i = 0; i < n->fanout; ++i) {
-            RecNode* child = Core::AllocT<RecNode>(n->alloc);
+            RecNode* child = Memory::AllocT<RecNode>(n->alloc);
             CORE_ASSERT(child);
 
             child->depth = n->depth - 1;
@@ -291,7 +291,7 @@ static void RecursiveFanOutFn(void* p) {
         }
     }
 
-    Core::FreeT(n->alloc, n);
+    Memory::FreeT(n->alloc, n);
 }
 
 static void Test_Jobs_RecursiveFanOut() {
@@ -313,9 +313,9 @@ static void Test_Jobs_RecursiveFanOut() {
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(c);
 
-    Core::Allocator* a = Core::GetDefaultAllocator();
+    Memory::Allocator* a = Memory::GetDefaultAllocator();
 
-    RecNode* root = Core::AllocT<RecNode>(a);
+    RecNode* root = Memory::AllocT<RecNode>(a);
     CORE_ASSERT(root);
 
     root->depth = Depth;
@@ -381,11 +381,11 @@ static void Test_Jobs_WorkerScratch_ResetPerJob() {
     auto fn = [](void* p) {
         auto* ok = (std::atomic<u32>*)p;
 
-        Core::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
+        Memory::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
         CORE_ASSERT(a && "Jobs_GetScratchAllocator() returned null inside worker job");
 
         // Hit the arena hard.
-        void* mem = Core::Alloc(a, Big, 16);
+        void* mem = Memory::Alloc(a, Big, 16);
         CORE_ASSERT(mem && "Scratch alloc failed (likely not resetting per job or scratch too small)");
 
         // Touch memory to ensure it's really mapped/usable.
@@ -424,7 +424,7 @@ static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
     auto fn = [](void* p) {
         auto* params = (Params*)p;
 
-        Core::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
+        Memory::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
         CORE_ASSERT(a);
 
         // A little “allocator torture”
@@ -436,7 +436,7 @@ static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
         u64 s0 = sizes[(seed >> 4) % (sizeof(sizes) / sizeof(sizes[0]))];
         u64 a0 = aligns[(seed >> 7) % (sizeof(aligns) / sizeof(aligns[0]))];
 
-        void* m0 = Core::Alloc(a, s0, a0);
+        void* m0 = Memory::Alloc(a, s0, a0);
         CORE_ASSERT(m0);
 
         // Validate alignment
@@ -445,9 +445,9 @@ static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
         std::memset(m0, 0xAB, (size_t)s0);
 
         // A couple more random-ish allocs
-        void* m1 = Core::Alloc(a, 512, 16);   CORE_ASSERT(m1);
-        void* m2 = Core::Alloc(a, 2048, 64);  CORE_ASSERT(m2);
-        void* m3 = Core::Alloc(a, 128, 8);    CORE_ASSERT(m3);
+        void* m1 = Memory::Alloc(a, 512, 16);   CORE_ASSERT(m1);
+        void* m2 = Memory::Alloc(a, 2048, 64);  CORE_ASSERT(m2);
+        void* m3 = Memory::Alloc(a, 128, 8);    CORE_ASSERT(m3);
 
         std::memset(m1, 1, 512);
         std::memset(m2, 2, 2048);
@@ -474,10 +474,10 @@ static void Test_Scratch_InnerPF(u32 i, void* user) {
     (void)i;
     auto* total = (std::atomic<u64>*)user;
 
-    Core::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
+    Memory::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
     CORE_ASSERT(a);
 
-    void* mem = Core::Alloc(a, 4096, 16);
+    void* mem = Memory::Alloc(a, 4096, 16);
     CORE_ASSERT(mem);
     std::memset(mem, 0x5A, 4096);
 
@@ -537,7 +537,7 @@ struct VictimStormCtx {
 static void VictimStorm_Tiny(void* p) {
     auto* ran = (std::atomic<u64>*)p;
     ran->fetch_add(1, std::memory_order_relaxed);
-    Core::CpuRelax();
+    Thread::CpuRelax();
 }
 
 static void VictimStorm_Spawner(void* p) {
@@ -617,7 +617,7 @@ struct VictimShiftCtx {
 static void VictimShift_Tiny(void* p) {
     auto* r = (std::atomic<u64>*)p;
     r->fetch_add(1, std::memory_order_relaxed);
-    Core::CpuRelax();
+    Thread::CpuRelax();
 }
 
 static void VictimShift_Spawner(void* p) {
@@ -654,7 +654,7 @@ static void Test_Jobs_VictimCache_ShiftingVictim_PublicAPI() {
         ENGINE::Jobs_Wait(c);
         ENGINE::Jobs_CounterRelease(c);
 
-        Core::CpuRelax();
+        Thread::CpuRelax();
     }
 
     const u64 expected = (u64)Phases * (u64)TinyPerPhase;
@@ -846,11 +846,11 @@ static void RunJobsPayloadStressSuite() {
 ///////////////////////////////////////////////////////////////////
 
 static bool FakeLoadSuccess(
-    const Core::StringView& /*id*/,
+    const Container::StringView& /*id*/,
     ENGINE::AssetLoadContext& /*ctx*/,
     void** outData,
-    Core::String& /*outError*/,
-    Core::Array<ENGINE::AssetHandle>& /*outDependencies*/
+    Container::String& /*outError*/,
+    Container::Array<ENGINE::AssetHandle>& /*outDependencies*/
 ) {
     // Return a non-null sentinel pointer
     *outData = (void*)0x1;
@@ -858,18 +858,18 @@ static bool FakeLoadSuccess(
 }
 
 static bool FakeLoadFail(
-    const Core::StringView& /*id*/,
+    const Container::StringView& /*id*/,
     ENGINE::AssetLoadContext& /*ctx*/,
     void** outData,
-    Core::String& outError,
-    Core::Array<ENGINE::AssetHandle>& /*outDependencies*/
+    Container::String& outError,
+    Container::Array<ENGINE::AssetHandle>& /*outDependencies*/
 ) {
     *outData = nullptr;
-    outError.assign(Core::SV("Fake failure"));
+    outError.assign(Container::SV("Fake failure"));
     return false;
 }
 
-static void FakeUnloadCounted(void* /*data*/, Core::Allocator* /*alloc*/) {
+static void FakeUnloadCounted(void* /*data*/, Memory::Allocator* /*alloc*/) {
     // no-op in this test; we validate behavior via state + handle reuse
 }
 
@@ -1073,7 +1073,7 @@ static void Test_Asset_StressManyUnique() {
 
     static constexpr int N = 5000;
 
-    Core::Array<AssetHandle> handles(Core::GetDefaultAllocator());
+    Container::Array<AssetHandle> handles(Memory::GetDefaultAllocator());
     handles.reserve(N);
 
     // Acquire many unique ids
@@ -1134,17 +1134,17 @@ struct TriangleDemo {
 static TriangleDemo g_triangle;
 
 struct PassConstants {
-    Core::Mat4 viewProj;
+    Math::Mat4 viewProj;
 };
 
 struct ObjectConstants {
-    Core::Mat4 world;
+    Math::Mat4 world;
 };
 
 struct TriangleVertex {
-    Core::Float3 position;
-    Core::Float4 color;
-    Core::Float2 uv;
+    Math::Float3 position;
+    Math::Float4 color;
+    Math::Float2 uv;
 };
 
 const TriangleVertex verts[] = {
@@ -1299,22 +1299,22 @@ static bool InitTriangleDemo(void* user) {
 
     const float aspect = Render_GetHeight() != 0 ? static_cast<float>(Render_GetWidth()) / static_cast<float>(Render_GetHeight()) : 1.0f;
 
-    Core::Mat4 view = Core::Mat4LookAtRH(
+    Math::Mat4 view = Math::Mat4LookAtRH(
         { 0.0f, 0.0f, 2.0f },
         { 0.0f, 0.0f, 0.0f },
         { 0.0f, 1.0f, 0.0f });
 
-    Core::Mat4 proj = Core::Mat4PerspectiveFovRH(
-        Core::kPi / 3.0f,
+    Math::Mat4 proj = Math::Mat4PerspectiveFovRH(
+        Math::kPi / 3.0f,
         aspect,
         0.1f,
         100.0f);
 
-    Core::Mat4 world = Core::Mat4Translation(0.0f, 0.0f, 0.0f);
-    Core::Mat4 viewProj = Core::Mat4Multiply(view, proj);
+    Math::Mat4 world = Math::Mat4Translation(0.0f, 0.0f, 0.0f);
+    Math::Mat4 viewProj = Math::Mat4Multiply(view, proj);
 
     PassConstants pass = {};
-    pass.viewProj = Core::Mat4Transpose(viewProj);
+    pass.viewProj = Math::Mat4Transpose(viewProj);
 
     g_triangle.passObjBinding = Render_UploadUniformBufferData(g_triangle.passCB, &pass, sizeof(pass));
 
@@ -1370,13 +1370,13 @@ static void TickTriangleDemo(void* user, f64 dt) {
     ObjectConstants obj0 = {};
     ObjectConstants obj1 = {};
 
-    Core::Mat4 rot = Core::Mat4RotationY(angle);
+    Math::Mat4 rot = Math::Mat4RotationY(angle);
 
-    Core::Mat4 world0 = Core::Mat4Multiply(rot, Core::Mat4Translation(-0.55f, 0.0f, 0.0f));
-    Core::Mat4 world1 = Core::Mat4Multiply(Core::Mat4RotationY(-angle), Core::Mat4Translation(0.55f, 0.0f, 0.0f));
+    Math::Mat4 world0 = Math::Mat4Multiply(rot, Math::Mat4Translation(-0.55f, 0.0f, 0.0f));
+    Math::Mat4 world1 = Math::Mat4Multiply(Math::Mat4RotationY(-angle), Math::Mat4Translation(0.55f, 0.0f, 0.0f));
 
-    obj0.world = Core::Mat4Transpose(world0);
-    obj1.world = Core::Mat4Transpose(world1);
+    obj0.world = Math::Mat4Transpose(world0);
+    obj1.world = Math::Mat4Transpose(world1);
 
     //UniformBinding passBinding = Render_UploadUniformData(g_triangle.passCB, &pass, sizeof(pass));
     UniformBinding obj0Binding = Render_UploadUniformBufferData(g_triangle.objectCB, &obj0, sizeof(obj0));

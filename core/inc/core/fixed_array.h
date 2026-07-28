@@ -26,7 +26,7 @@
 /// - For non-trivially default-constructible types, elements are default-constructed with placement-new.
 ///
 /// **Failure model:** Allocation failures trigger assertions in Debug builds.
-namespace Core {
+namespace Container {
 
     /// Fixed-size owning array of `T`.
     ///

@@ -1,7 +1,7 @@
 #include <core/alloc_tracking.h>
 #include <core/assert.h>
 
-namespace Core {
+namespace Memory {
 
 #if !defined(NDEBUG)
 
@@ -81,7 +81,7 @@ namespace Core {
 
         // Bookkeeping should never make us fail the allocation
         {
-            SpinLockGuard g(w->lock);
+            Thread::SpinLockGuard g(w->lock);
 
             w->stats.allocCount++;
             w->stats.liveBytes += size;
@@ -98,7 +98,7 @@ namespace Core {
             if(w->liveInit) {
                 TrackingRecord rec{};
                 rec.size = size;
-                rec.threadId = ThreadId();
+                rec.threadId = Thread::ThreadId();
                 rec.tag = tag;
 
                 // IMPORTANT: don't treat bool return as failure (false can mean overwrite)
@@ -113,7 +113,7 @@ namespace Core {
         auto* w = static_cast<TrackingWrapper*>(a->user);
 
         if(ptr) {
-            SpinLockGuard g(w->lock);
+            Thread::SpinLockGuard g(w->lock);
 
             w->stats.freeCount++;
 
@@ -155,7 +155,7 @@ namespace Core {
         // - newSize == 0   => free and return nullptr
         if(ptr == nullptr) {
             {
-                SpinLockGuard g(w->lock);
+                Thread::SpinLockGuard g(w->lock);
                 w->stats.reallocCount++;
                 w->byTag[TagIndex(ResolveTag(w))].allocCount++;
             }
@@ -164,7 +164,7 @@ namespace Core {
             if(!p) return nullptr;
 
             {
-                SpinLockGuard g(w->lock);
+                Thread::SpinLockGuard g(w->lock);
 
                 w->stats.liveBytes += newSize;
                 if(w->stats.liveBytes > w->stats.peakBytes)
@@ -179,7 +179,7 @@ namespace Core {
                 CORE_ASSERT(w->liveInit);
                 TrackingRecord rec{};
                 rec.size = newSize;
-                rec.threadId = ThreadId();
+                rec.threadId = Thread::ThreadId();
                 rec.tag = tag;
 
                 (void)w->live.insert_or_assign(p, rec);
@@ -190,7 +190,7 @@ namespace Core {
 
         if(newSize == 0) {
             {
-                SpinLockGuard g(w->lock);
+                Thread::SpinLockGuard g(w->lock);
                 w->stats.reallocCount++;
 
                 CORE_ASSERT(oldSize != 0 && "Tracking realloc free requires oldSize when ptr != nullptr");
@@ -220,7 +220,7 @@ namespace Core {
         // Normal realloc (ptr != nullptr, newSize != 0)
         AllocTag tag = AllocTag::Unknown;
         {
-            SpinLockGuard g(w->lock);
+            Thread::SpinLockGuard g(w->lock);
             w->stats.reallocCount++;
 
             CORE_ASSERT(oldSize != 0 && "Tracking realloc requires oldSize when ptr != nullptr");
@@ -238,7 +238,7 @@ namespace Core {
         if(!p) return nullptr;
 
         {
-            SpinLockGuard g(w->lock);
+            Thread::SpinLockGuard g(w->lock);
 
             // Update global live bytes
             if(newSize >= oldSize) {
@@ -268,7 +268,7 @@ namespace Core {
 
             TrackingRecord rec{};
             rec.size = newSize;
-            rec.threadId = ThreadId(); // thread performing realloc now
+            rec.threadId = Thread::ThreadId(); // thread performing realloc now
             rec.tag = tag;             // preserve original tag
             (void)w->live.insert_or_assign(p, rec);
         }
@@ -393,7 +393,7 @@ namespace Core {
 
         {
             // lock during iteration because the map is not thread-safe
-            SpinLockGuard g(const_cast<TrackingWrapper&>(w).lock);
+            Thread::SpinLockGuard g(const_cast<TrackingWrapper&>(w).lock);
             w.live.for_each([&](void* key, TrackingRecord value) {
                 consider(key, value);
             });

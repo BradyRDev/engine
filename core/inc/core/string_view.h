@@ -15,7 +15,7 @@
 /// **Lifetime:** The referenced memory must outlive the StringView.
 /// **Thread-safety:** Safe to copy and pass between threads as a value, but the underlying data must be
 /// valid and properly synchronized by the caller.
-namespace Core {
+namespace Container {
 
     /// Non-owning view into a character buffer.
     ///

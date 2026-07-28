@@ -3,7 +3,7 @@
 
 #include <core/types.h>
 
-namespace Core {
+namespace Math {
 	
     struct Float2 {
         f32 x = 0.0f;

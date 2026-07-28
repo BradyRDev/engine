@@ -16,7 +16,7 @@
 /// **Thread-safety:** The allocator interface itself is thread-agnostic.
 /// Individual allocator implementations may or may not be thread-safe; callers must follow
 /// the thread-safety rules documented by the specific allocator instance they use.
-namespace Core {
+namespace Memory {
 
 	struct Allocator;
 

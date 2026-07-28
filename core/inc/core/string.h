@@ -21,7 +21,7 @@
 ///
 /// @note `capacity()` is the usable character capacity **excluding** space for the null terminator.
 /// The allocated buffer typically has room for `capacity() + 1` characters.
-namespace Core {
+namespace Container {
 
     /// Owning, null-terminated dynamic string.
     ///
@@ -39,20 +39,20 @@ namespace Core {
 
         /// Construct an empty string using a specific allocator.
         /// @param alloc Allocator used for future allocations. If null, defaults to the engine default allocator.
-        explicit String(Allocator* alloc) : m_alloc(alloc ? alloc : GetDefaultAllocator()) {}
+        explicit String(Memory::Allocator* alloc) : m_alloc(alloc ? alloc : Memory::GetDefaultAllocator()) {}
 
         /// Construct a string using a specific allocator and assign initial contents.
         ///
         /// @param alloc Allocator used for allocations. If null, defaults to the engine default allocator.
         /// @param sv Initial contents (not required to be null-terminated).
-        String(Allocator* alloc, StringView sv) : m_alloc(alloc ? alloc : GetDefaultAllocator()) {
+        String(Memory::Allocator* alloc, StringView sv) : m_alloc(alloc ? alloc : Memory::GetDefaultAllocator()) {
             this->assign(sv);
         }
 
         /// Construct a string using the engine default allocator and assign initial contents.
         ///
         /// @param sv Initial contents (not required to be null-terminated).
-        explicit String(StringView sv) : m_alloc(GetDefaultAllocator()) {
+        explicit String(StringView sv) : m_alloc(Memory::GetDefaultAllocator()) {
             this->assign(sv);
         }
 
@@ -75,7 +75,7 @@ namespace Core {
         }
 
         /// Get the allocator used by this string.
-        Allocator* allocator() const { return this->m_alloc; }
+        Memory::Allocator* allocator() const { return this->m_alloc; }
 
         /// Get a null-terminated C string pointer.
         ///
@@ -168,7 +168,7 @@ namespace Core {
         void release();
 
     private:
-        Allocator* m_alloc = nullptr;
+        Memory::Allocator* m_alloc = nullptr;
         char* m_data = nullptr;
         u64 m_size = 0;
 

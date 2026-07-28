@@ -6,7 +6,7 @@
 #include <core/hash_map.h>
 #include <core/thread_util.h>
 
-namespace Core {
+namespace Memory {
 
 #if !defined(NDEBUG)
 
@@ -60,10 +60,10 @@ namespace Core {
         Allocator api{};
         const char* name = "Tracked";
 
-        HashMap<void*, TrackingRecord> live; // ptr -> record
+        Container::HashMap<void*, TrackingRecord> live; // ptr -> record
         bool liveInit = false;
-
-        SpinLock lock;
+          
+        Thread::SpinLock lock;
 
         // Per-tag totals
         TaggedStats byTag[(u32)AllocTag::Count]{};
@@ -72,7 +72,7 @@ namespace Core {
         AllocTag defaultTag = AllocTag::Unknown;
     };
 
-    void TrackingWrapperInit(TrackingWrapper& w, Allocator* backing, const char* name = "Tracked");
+    void TrackingWrapperInit(TrackingWrapper& w, Memory::Allocator* backing, const char* name = "Tracked");
     void TrackingWrapperShutdown(TrackingWrapper& w);
 
     const TrackingStats& TrackingWrapperStats(const TrackingWrapper& w);

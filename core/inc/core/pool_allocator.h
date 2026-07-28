@@ -16,7 +16,7 @@
 /// **Thread-safety:** Not thread-safe.
 /// **Ownership:** Pool owns its backing storage allocated from `backing`.
 
-namespace Core {
+namespace Memory {
 
     /// Fixed-capacity pool of equal-sized blocks.
     ///

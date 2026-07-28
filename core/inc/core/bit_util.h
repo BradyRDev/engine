@@ -6,7 +6,7 @@
 /// @file bit_util.h
 /// @ingroup module_engine_core
 /// Bit/packing/alignment utility helpers.
-namespace Core {
+namespace Bit {
 
     /// Return true if `x` is a power of two.
     constexpr bool IsPow2(u64 x) { return x && ((x & (x - 1)) == 0); }

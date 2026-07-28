@@ -14,7 +14,7 @@
 ///
 /// **Thread-safety:** Not thread-safe.
 /// **Ownership:** The arena owns its backing block allocated from `backing`.
-namespace Core {
+namespace Memory {
 
     /// Linear bump allocator backed by a parent @ref Allocator.
     ///

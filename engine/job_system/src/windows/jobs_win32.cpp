@@ -90,8 +90,8 @@ namespace ENGINE {
         u32 index = 0;
 
         ChaseLevDeque deque{};
-        Core::Arena scratchArena{};
-        Core::Allocator scratchAlloc{};   // MakeArenaAllocator(scratchArena)
+        Memory::Arena scratchArena{};
+        Memory::Allocator scratchAlloc{};   // MakeArenaAllocator(scratchArena)
         bool scratchEnabled = false;
 
 
@@ -108,7 +108,7 @@ namespace ENGINE {
 
     struct JobSystemState {
         bool initialized = false;
-        Core::Allocator* alloc = nullptr;
+        Memory::Allocator* alloc = nullptr;
         JobSystemConfig cfg{};
 
         u32 workerCount = 0;   // includes worker0(main)
@@ -121,18 +121,18 @@ namespace ENGINE {
 
         std::atomic<u32> sleepingWorkers{ 0 }; // #workers currently blocked on semaphore (approx)
 
-        Core::Pool counterPool{};
-        Core::Allocator counterAlloc{};
-        Core::SpinLock counterLock{};
+        Memory::Pool counterPool{};
+        Memory::Allocator counterAlloc{};
+        Thread::SpinLock counterLock{};
 
-        Core::Pool payloadPool{};
-        Core::Allocator payloadAlloc{};
-        Core::SpinLock payloadLock{};
+        Memory::Pool payloadPool{};
+        Memory::Allocator payloadAlloc{};
+        Thread::SpinLock payloadLock{};
 
         u32 mainThreadId = 0;
 
-        Core::SpinLock mainLock{};
-        Core::Array<Job> mainQueue;
+        Thread::SpinLock mainLock{};
+        Container::Array<Job> mainQueue;
     };
 
     static JobSystemState g_jobs;
@@ -157,7 +157,7 @@ namespace ENGINE {
     }
 
     static bool Jobs_TryPopMain(Job& out) {
-        Core::SpinLockGuard g(g_jobs.mainLock);
+        Thread::SpinLockGuard g(g_jobs.mainLock);
         if(g_jobs.mainQueue.empty())
             return false;
 
@@ -357,11 +357,11 @@ namespace ENGINE {
         // Name the thread (visible in VS debugger / Task Manager)
         wchar_t name[32];
         _snwprintf_s(name, _TRUNCATE, L"Worker %u", (unsigned)w->index);
-        Core::ThreadSetName(name);
-        Core::TrackingSetThreadTag(Core::AllocTag::Jobs);
+        Thread::ThreadSetName(name);
+        Memory::TrackingSetThreadTag(Memory::AllocTag::Jobs);
 #endif
 
-        Core::SpinWait sw;
+        Thread::SpinWait sw;
 
         for(;;) {
             // 1) Always try to do work first.
@@ -407,13 +407,13 @@ namespace ENGINE {
         return g_jobs.stop.load(std::memory_order_acquire);
     }
 
-    bool Jobs_Init(const JobSystemConfig& cfg, Core::Allocator* alloc) {
+    bool Jobs_Init(const JobSystemConfig& cfg, Memory::Allocator* alloc) {
         if(g_jobs.initialized)
             return true;
 
         // explicit reset (no g_jobs = {} due to atomics)
         g_jobs.initialized = false;
-        g_jobs.alloc = alloc ? alloc : Core::GetDefaultAllocator();
+        g_jobs.alloc = alloc ? alloc : Memory::GetDefaultAllocator();
         g_jobs.cfg = cfg;
         g_jobs.workerCount = 0;
         g_jobs.workers = nullptr;
@@ -491,7 +491,7 @@ namespace ENGINE {
             g_jobs.workers[i].probeCursor = 1;
             g_jobs.workers[i].missStreak = 0;
             g_jobs.workers[i].missStreak = 0;
-            g_jobs.mainThreadId = Core::ThreadId();
+            g_jobs.mainThreadId = Thread::ThreadId();
 
             g_jobs.mainQueue.setAllocator(g_jobs.alloc);
             g_jobs.mainQueue.reserve(256); // tune any time
@@ -571,7 +571,7 @@ namespace ENGINE {
 
         // Main thread = worker0
         t_workerIndex = 0;
-        Core::ThreadSetName(L"Worker 0 (Main)");
+        Thread::ThreadSetName(L"Worker 0 (Main)");
 
         // Spawn threads 1..N-1 AFTER deques exist
         for(u32 i = 1; i < g_jobs.workerCount; ++i) {
@@ -686,7 +686,7 @@ namespace ENGINE {
         j.counter = counter;
 
         {
-            Core::SpinLockGuard g(g_jobs.mainLock);
+            Thread::SpinLockGuard g(g_jobs.mainLock);
             g_jobs.mainQueue.push_back(j);
         }
 
@@ -699,7 +699,7 @@ namespace ENGINE {
         CORE_ASSERT(g_jobs.initialized);
 
 #if !defined(NDEBUG)
-        CORE_ASSERT(Core::ThreadId() == g_jobs.mainThreadId && "Jobs_PumpMain must be called from the main thread");
+        CORE_ASSERT(Thread::ThreadId() == g_jobs.mainThreadId && "Jobs_PumpMain must be called from the main thread");
 #endif
 
         u32 ran = 0;
@@ -724,7 +724,7 @@ namespace ENGINE {
 
         JobCounter* c = nullptr;
         {
-            Core::SpinLockGuard g(g_jobs.counterLock);
+            Thread::SpinLockGuard g(g_jobs.counterLock);
             c = (JobCounter*)Alloc(&g_jobs.counterAlloc, sizeof(JobCounter), alignof(JobCounter));
         }
         if(!c) return nullptr;
@@ -743,7 +743,7 @@ namespace ENGINE {
         if(!c) return;
         c->~JobCounter();
         {
-            Core::SpinLockGuard g(g_jobs.counterLock);
+            Thread::SpinLockGuard g(g_jobs.counterLock);
             Free(&g_jobs.counterAlloc, c, sizeof(JobCounter), alignof(JobCounter));
         }
     }
@@ -846,7 +846,7 @@ namespace ENGINE {
                 }
 
                 // 2d) No work to execute and still can't enqueue => this is “stuck”.
-                Core::CpuRelax();
+                Thread::CpuRelax();
 
 #if !defined(NDEBUG)
                 if(++warnSpins == 50'000'000ULL) {
@@ -885,7 +885,7 @@ namespace ENGINE {
                 continue;
             }
 
-            Core::CpuRelax();
+            Thread::CpuRelax();
 
 #if !defined(NDEBUG)
             if(++warnSpins == 50'000'000ULL) {
@@ -900,7 +900,7 @@ namespace ENGINE {
         if(!c)
             return;
 
-        Core::SpinWait sw;
+        Thread::SpinWait sw;
 
 #if !defined(NDEBUG)
         u64 spins = 0;
@@ -936,7 +936,7 @@ namespace ENGINE {
 
         void* p = nullptr;
         {
-            Core::SpinLockGuard g(g_jobs.payloadLock);
+            Thread::SpinLockGuard g(g_jobs.payloadLock);
             p = Alloc(&g_jobs.payloadAlloc, size, align);
         }
 
@@ -951,7 +951,7 @@ namespace ENGINE {
         if(!p) return;
         CORE_ASSERT(g_jobs.initialized);
         {
-            Core::SpinLockGuard g(g_jobs.payloadLock);
+            Thread::SpinLockGuard g(g_jobs.payloadLock);
             Free(&g_jobs.payloadAlloc, p, size, align);
         }
     }
@@ -984,7 +984,7 @@ namespace ENGINE {
 
             PFJob* payload = nullptr;
             {
-                Core::SpinLockGuard g(g_jobs.payloadLock);
+                Thread::SpinLockGuard g(g_jobs.payloadLock);
                 payload = (PFJob*)Alloc(&g_jobs.payloadAlloc, sizeof(PFJob), alignof(PFJob));
             }
             CORE_ASSERT(payload && "Jobs payload pool exhausted (increase payloadPoolBlockCount)");
@@ -1002,7 +1002,7 @@ namespace ENGINE {
 
                 // Return payload to pool
                 {
-                    Core::SpinLockGuard g(g_jobs.payloadLock);
+                    Thread::SpinLockGuard g(g_jobs.payloadLock);
                     Free(&g_jobs.payloadAlloc, job, sizeof(PFJob), alignof(PFJob));
                 }
             };
@@ -1013,7 +1013,7 @@ namespace ENGINE {
         return c;
     }
 
-    Core::Allocator* Jobs_GetScratchAllocator() {
+    Memory::Allocator* Jobs_GetScratchAllocator() {
         if(!Jobs_IsWorkerThread())
             return nullptr;
 

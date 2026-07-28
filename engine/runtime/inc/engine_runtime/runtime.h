@@ -65,12 +65,12 @@ namespace ENGINE {
         PLATFORM::Window* getWindow() { return this->m_window; }
         Core::Clock& getClock() { return this->m_clock; }
 
-        Core::Allocator* allocator() { return this->m_alloc; }
-        Core::Allocator* frameAllocator() { return this->m_frameAllocEnabled ? &this->m_frameAlloc : this->m_alloc; }
+        Memory::Allocator* allocator() { return this->m_alloc; }
+        Memory::Allocator* frameAllocator() { return this->m_frameAllocEnabled ? &this->m_frameAlloc : this->m_alloc; }
         bool hasFrameArena() const { return this->m_frameAllocEnabled; }
 
-        u64 frameArenaUsed() const { return this->m_frameAllocEnabled ? Core::ArenaUsed(this->m_frameArena) : 0; }
-        u64 frameArenaCapacity() const { return this->m_frameAllocEnabled ? Core::ArenaCapacity(this->m_frameArena) : 0; }
+        u64 frameArenaUsed() const { return this->m_frameAllocEnabled ? Memory::ArenaUsed(this->m_frameArena) : 0; }
+        u64 frameArenaCapacity() const { return this->m_frameAllocEnabled ? Memory::ArenaCapacity(this->m_frameArena) : 0; }
 
     private:
         struct InitCB { InitFunc fn; void* user; };
@@ -86,17 +86,17 @@ namespace ENGINE {
         bool m_quitRequested = false;
         i32  m_quitCode = 0;
 
-        Core::Allocator* m_alloc = nullptr;
+        Memory::Allocator* m_alloc = nullptr;
         bool m_frameAllocEnabled = false;
-        Core::Arena m_frameArena{};
-        Core::Allocator m_frameAlloc{};
+        Memory::Arena m_frameArena{};
+        Memory::Allocator m_frameAlloc{};
 
-        Core::Array<InitCB> m_inits;
-        Core::Array<ShutCB> m_shutdowns;
+        Container::Array<InitCB> m_inits;
+        Container::Array<ShutCB> m_shutdowns;
 
-        Core::Array<TickCB> m_preTicks;
-        Core::Array<TickCB> m_ticks;
-        Core::Array<TickCB> m_postTicks;
+        Container::Array<TickCB> m_preTicks;
+        Container::Array<TickCB> m_ticks;
+        Container::Array<TickCB> m_postTicks;
     };
 
 }

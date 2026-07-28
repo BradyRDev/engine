@@ -22,9 +22,9 @@ namespace ENGINE {
     public:
         ShutdownStack() = default;
 
-        explicit ShutdownStack(Core::Allocator* alloc) : m_fns(alloc) {}
+        explicit ShutdownStack(Memory::Allocator* alloc) : m_fns(alloc) {}
 
-        void setAllocator(Core::Allocator* alloc) { this->m_fns.setAllocator(alloc); }
+        void setAllocator(Memory::Allocator* alloc) { this->m_fns.setAllocator(alloc); }
 
         void push(std::function<void()> fn) { this->m_fns.push_back(std::move(fn)); }
 
@@ -40,7 +40,7 @@ namespace ENGINE {
         u64 size() const { return m_fns.size(); }
 
     private:
-        Core::Array<std::function<void()>> m_fns;
+        Container::Array<std::function<void()>> m_fns;
     };
 
 }

@@ -25,39 +25,39 @@ namespace ENGINE {
     // - Dequeue returns false when empty
     // ------------------------------------------------------------
 
-    struct alignas(Core::kCacheLineBytes) MPMCQueueCell {
+    struct alignas(Thread::kCacheLineBytes) MPMCQueueCell {
         std::atomic<u64> seq;
         Job data;
     };
 
-    struct alignas(Core::kCacheLineBytes) MPMCQueue {
+    struct alignas(Thread::kCacheLineBytes) MPMCQueue {
         u32 capacity = 0;  // power-of-two
         u32 mask = 0;      // capacity - 1
 
         MPMCQueueCell* cells = nullptr;
-        Core::Allocator* alloc = nullptr;
+        Memory::Allocator* alloc = nullptr;
 
         // Separate hot atomics onto their own cache lines to reduce false sharing.
-        alignas(Core::kCacheLineBytes) std::atomic<u64> enqueuePos{ 0 };
-        alignas(Core::kCacheLineBytes) std::atomic<u64> dequeuePos{ 0 };
+        alignas(Thread::kCacheLineBytes) std::atomic<u64> enqueuePos{ 0 };
+        alignas(Thread::kCacheLineBytes) std::atomic<u64> dequeuePos{ 0 };
     };
 
-    inline bool MPMCQueue_Init(MPMCQueue& q, Core::Allocator* alloc, u32 capacity) {
+    inline bool MPMCQueue_Init(MPMCQueue& q, Memory::Allocator* alloc, u32 capacity) {
         if(!alloc) 
-            alloc = Core::GetDefaultAllocator();
+            alloc = Memory::GetDefaultAllocator();
 
         CORE_ASSERT(alloc != nullptr);
 
         // Normalize to power-of-two. Ensure minimum reasonable size.
         if(capacity < 2) capacity = 2;
-        capacity = Core::NextPow2(capacity);
+        capacity = Bit::NextPow2(capacity);
 
         q.alloc = alloc;
         q.capacity = capacity;
         q.mask = capacity - 1;
 
         // Align the cell array to a cache line for better performance.
-        q.cells = AllocT<MPMCQueueCell>(q.alloc, q.capacity, Core::kCacheLineBytes);
+        q.cells = AllocT<MPMCQueueCell>(q.alloc, q.capacity, Thread::kCacheLineBytes);
         if(!q.cells)
             return false;
 
@@ -89,9 +89,9 @@ namespace ENGINE {
     inline bool MPMCQueue_Enqueue(MPMCQueue& q, const Job& job) {
         CORE_ASSERT(q.cells != nullptr);
         CORE_ASSERT(q.capacity != 0);
-        CORE_ASSERT(Core::IsPow2(q.capacity));
+        CORE_ASSERT(Bit::IsPow2(q.capacity));
 
-        Core::SpinWait sw;
+        Thread::SpinWait sw;
 
         for(;;) {
             u64 pos = q.enqueuePos.load(std::memory_order_relaxed);
@@ -129,9 +129,9 @@ namespace ENGINE {
     inline bool MPMCQueue_Dequeue(MPMCQueue& q, Job& outJob) {
         CORE_ASSERT(q.cells != nullptr);
         CORE_ASSERT(q.capacity != 0);
-        CORE_ASSERT(Core::IsPow2(q.capacity));
+        CORE_ASSERT(Bit::IsPow2(q.capacity));
 
-        Core::SpinWait sw;
+        Thread::SpinWait sw;
 
         for(;;) {
             u64 pos = q.dequeuePos.load(std::memory_order_relaxed);

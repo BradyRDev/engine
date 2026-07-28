@@ -20,13 +20,13 @@ namespace ENGINE {
         void* data = nullptr;
 
         // Error returned by loader on failure
-        Core::String error;
+        Container::String error;
     };
 
     // -----------------------------
     // Hash-chain helpers
     // -----------------------------
-    u32 AssetManager::find_existing_by_idhash(AssetId h, Core::StringView id) const {
+    u32 AssetManager::find_existing_by_idhash(AssetId h, Container::StringView id) const {
         const u32* head = m_hashToHead.find(h);
         if(!head) return kInvalidIndex;
 
@@ -109,18 +109,18 @@ namespace ENGINE {
 
         // Pull id from entry (safe: entry cannot be destroyed while Loading/Unloading)
         // and we only mutate manager on main thread.
-        Core::StringView id{};
+        Container::StringView id{};
         if(am && (u64)p->handle.index < am->m_entries.size()) {
             id = am->m_entries[(u64)p->handle.index].id.view();
         }
 
         AssetLoadContext ctx{};
         ctx.manager = am;
-        ctx.alloc = (am && am->m_alloc) ? am->m_alloc : Core::GetDefaultAllocator();
+        ctx.alloc = (am && am->m_alloc) ? am->m_alloc : Memory::GetDefaultAllocator();
 
         void* outData = nullptr;
-        Core::String err(ctx.alloc);
-        Core::Array<AssetHandle> deps(ctx.alloc); // Phase C later
+        Container::String err(ctx.alloc);
+        Container::Array<AssetHandle> deps(ctx.alloc); // Phase C later
         (void)deps;
 
         bool ok = false;
@@ -129,7 +129,7 @@ namespace ENGINE {
         }
         else {
             ok = false;
-            err.assign(Core::SV("AssetType missing Load()"));
+            err.assign(Container::SV("AssetType missing Load()"));
         }
 
         p->ok = ok;
@@ -195,7 +195,7 @@ namespace ENGINE {
         else {
             // Manager gone or index invalid: avoid leaks
             if(p->ok && p->data && p->type && p->type->Unload) {
-                p->type->Unload(p->data, am ? am->m_alloc : Core::GetDefaultAllocator());
+                p->type->Unload(p->data, am ? am->m_alloc : Memory::GetDefaultAllocator());
             }
         }
 
@@ -208,8 +208,8 @@ namespace ENGINE {
     // -----------------------------
     // AssetManager public API
     // -----------------------------
-    bool AssetManager::init(Core::Allocator* alloc, u32 initialReserve) {
-        m_alloc = alloc ? alloc : Core::GetDefaultAllocator();
+    bool AssetManager::init(Memory::Allocator* alloc, u32 initialReserve) {
+        m_alloc = alloc ? alloc : Memory::GetDefaultAllocator();
         CORE_ASSERT(m_alloc);
 
         m_entries.setAllocator(m_alloc);
@@ -267,7 +267,7 @@ namespace ENGINE {
     }
 
     AssetHandle AssetManager::acquire(const char* id, const AssetType* type) {
-        return acquire(Core::SV(id), type);
+        return acquire(Container::SV(id), type);
     }
 
     void AssetManager::kick_load_if_needed(u32 index) {
@@ -294,12 +294,12 @@ namespace ENGINE {
         p->handle = AssetHandle{ index, e.generation };
         p->type = e.type;
         p->counter = m_loadCounter;
-        p->error = Core::String(m_alloc);
+        p->error = Container::String(m_alloc);
 
         Jobs_Submit(&AssetManager::LoadJobThunk, p);
     }
 
-    AssetHandle AssetManager::acquire(const Core::StringView& id, const AssetType* type) {
+    AssetHandle AssetManager::acquire(const Container::StringView& id, const AssetType* type) {
         CORE_ASSERT(type);
         CORE_ASSERT(id.data && id.size);
 
@@ -338,7 +338,7 @@ namespace ENGINE {
         e.idHash = h;
         e.nextHashChain = head;
 
-        e.id = Core::String(m_alloc, id);
+        e.id = Container::String(m_alloc, id);
         e.lastError.clear();
         e.type = type;
         e.refcount = 1;
@@ -394,7 +394,7 @@ namespace ENGINE {
         return m_entries[(u64)handle.index].refcount;
     }
 
-    Core::StringView AssetManager::getDebugName(AssetHandle handle) const {
+    Container::StringView AssetManager::getDebugName(AssetHandle handle) const {
         if(!is_handle_valid(handle)) AssetState::Invalid;
         return m_entries[(u64)handle.index].id.view();
     }
@@ -403,11 +403,11 @@ namespace ENGINE {
         return is_handle_valid(handle);
     }
 
-    Core::StringView AssetManager::getError(AssetHandle handle) const {
+    Container::StringView AssetManager::getError(AssetHandle handle) const {
         if(!is_handle_valid(handle))
             return {};
         const Entry& e = m_entries[(u64)handle.index];
-        return (e.state == AssetState::Failed) ? e.lastError.view() : Core::StringView{};
+        return (e.state == AssetState::Failed) ? e.lastError.view() : Container::StringView{};
     }
 
 }

@@ -9,7 +9,7 @@
 #include <stdlib.h> // posix_memalign
 #endif
 
-namespace Core {
+namespace Memory {
 
     static void* HeapAllocAligned(u64 size, u64 align) {
         if(size == 0) size = 1;
@@ -20,7 +20,7 @@ namespace Core {
         // Optional: engine convention (uncomment if you want 16-byte default minimum)
         // if(align < 16) align = 16;
 
-        if(!IsPow2(align)) return nullptr;
+        if(!Bit::IsPow2(align)) return nullptr;
 
         // Guard size_t casts (important if you ever build 32-bit or get huge sizes)
         if(sizeof(size_t) < sizeof(u64)) {

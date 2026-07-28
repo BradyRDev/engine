@@ -3,7 +3,7 @@
 
 #include <core/memory.h>
 
-namespace Core {
+namespace Memory {
     // Aligned heap allocator (CRT-backed)
     Allocator* GetHeapAllocator();
 }

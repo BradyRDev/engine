@@ -1,6 +1,6 @@
 #include <core/string.h>
 
-namespace Core {
+namespace Container {
 
     static void MemCopy(char* dst, const char* src, u64 n) {
         for(u64 i = 0; i < n; ++i)
@@ -9,7 +9,7 @@ namespace Core {
 
     void String::ensure_alloc() {
         if(!this->m_alloc)
-            this->m_alloc = GetDefaultAllocator();
+            this->m_alloc = Memory::GetDefaultAllocator();
     }
 
     void String::ensure_capacity(u64 needSize) {
@@ -26,12 +26,12 @@ namespace Core {
         const u64 newBytes = (newCap + 1) * sizeof(char);
 
         if(this->m_data && this->m_alloc->realloc) {
-            void* p = Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(char));
+            void* p = Memory::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(char));
             CORE_ASSERT(p && "String realloc failed");
             this->m_data = static_cast<char*>(p);
         }
         else {
-            char* nbuf = static_cast<char*>(Alloc(this->m_alloc, newBytes, alignof(char)));
+            char* nbuf = static_cast<char*>(Memory::Alloc(this->m_alloc, newBytes, alignof(char)));
             CORE_ASSERT(nbuf && "String alloc failed");
 
             if(this->m_data && this->m_size)
@@ -39,7 +39,7 @@ namespace Core {
             nbuf[this->m_size] = '\0';
 
             if(this->m_data)
-                Free(this->m_alloc, this->m_data, oldBytes, alignof(char));
+                Memory::Free(this->m_alloc, this->m_data, oldBytes, alignof(char));
             this->m_data = nbuf;
         }
 
@@ -86,7 +86,7 @@ namespace Core {
         if(this->m_data) {
             this->ensure_alloc();
             const u64 bytes = (this->m_capacity + 1) * sizeof(char);
-            Free(this->m_alloc, this->m_data, bytes, alignof(char));
+            Memory::Free(this->m_alloc, this->m_data, bytes, alignof(char));
         }
         this->m_data = nullptr;
         this->m_size = 0;

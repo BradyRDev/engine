@@ -3,7 +3,7 @@
 #include <core/bit_util.h>
 #include <core/alloc_tracking.h>
 
-namespace Core {
+namespace Memory {
 
     // --- Default allocator (engine-wide) ---
 
@@ -71,21 +71,21 @@ namespace Core {
     }
 
     void* Alloc(Allocator* a, u64 size, u64 align) {
-        CORE_ASSERT(IsPow2(align));
+        CORE_ASSERT(Bit::IsPow2(align));
         if(!a || !a->alloc)
             return nullptr;
         return a->alloc(a, size, align);
     }
 
     void Free(Allocator* a, void* ptr, u64 size, u64 align) {
-        CORE_ASSERT(IsPow2(align));
+        CORE_ASSERT(Bit::IsPow2(align));
         if(!a || !a->free)
             return;
         a->free(a, ptr, size, align);
     }
 
     void* Realloc(Allocator* a, void* ptr, u64 oldSize, u64 newSize, u64 align) {
-        CORE_ASSERT(IsPow2(align));
+        CORE_ASSERT(Bit::IsPow2(align));
         if(!a || !a->realloc)
             return nullptr;
         return a->realloc(a, ptr, oldSize, newSize, align);

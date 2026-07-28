@@ -3,7 +3,7 @@
 
 #include <core/math_types.h>
 
-namespace Core {
+namespace Math {
 
     // -------------------------------------------------------------------------
     // Engine math convention:

@@ -15,7 +15,7 @@
 /// Notes:
 /// - This header intentionally avoids OS-specific includes (Win32/pthreads).
 /// - Higher-level primitives (threads, semaphores, condition vars) should live in platform/job_system.
-namespace Core {
+namespace Thread {
 
     /// Assumed cache line size for alignment/padding.
     /// 64 bytes is standard on modern x86/x64 CPUs.

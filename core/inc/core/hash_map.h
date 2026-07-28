@@ -30,7 +30,7 @@
 ///   unless rehash occurs (this implementation does not shrink automatically).
 ///
 /// **Thread-safety:** Not thread-safe.
-namespace Core {
+namespace Container {
 
     // --- Hash / Eq traits ---
 
@@ -161,7 +161,7 @@ namespace Core {
 
         /// Construct an empty map using a specific allocator.
         /// @param alloc Allocator to use for table storage. If null, defaults to the engine default allocator.
-        explicit HashMap(Allocator* alloc) : m_alloc(alloc ? alloc : GetDefaultAllocator()) {}
+        explicit HashMap(Memory::Allocator* alloc) : m_alloc(alloc ? alloc : Memory::GetDefaultAllocator()) {}
 
         /// Destroy the map and release its table storage.
         ~HashMap() { release(); }
@@ -188,9 +188,9 @@ namespace Core {
         /// @return True on success; false if allocation fails.
         ///
         /// @note Calling init() discards current contents (same as reset()).
-        bool init(Allocator* alloc, u64 initialCapacity = 16) {
+        bool init(Memory::Allocator* alloc, u64 initialCapacity = 16) {
             this->release();
-            m_alloc = alloc ? alloc : GetDefaultAllocator();
+            m_alloc = alloc ? alloc : Memory::GetDefaultAllocator();
             return this->rehash(next_pow2(initialCapacity < 16 ? 16 : initialCapacity));
         }
 
@@ -210,8 +210,8 @@ namespace Core {
             if(!m_slots) return;
             destroy_all();
             const u64 bytes = m_cap * sizeof(Slot);
-            Allocator* a = alloc_or_default();
-            Free(a, m_slots, bytes, alignof(Slot));
+            Memory::Allocator* a = alloc_or_default();
+            Memory::Free(a, m_slots, bytes, alignof(Slot));
             m_slots = nullptr;
             m_cap = 0;
             m_size = 0;
@@ -522,7 +522,7 @@ namespace Core {
             V   val;
         };
 
-        Allocator* m_alloc = nullptr;
+        Memory::Allocator* m_alloc = nullptr;
         Slot* m_slots = nullptr;
         u64 m_cap = 0;
         u64 m_size = 0;
@@ -532,13 +532,13 @@ namespace Core {
 
         static constexpr f64 kMaxLoad = 0.70;
 
-        Allocator* alloc_or_default() {
-            if(!m_alloc) m_alloc = GetDefaultAllocator();
+        Memory::Allocator* alloc_or_default() {
+            if(!m_alloc) m_alloc = Memory::GetDefaultAllocator();
             return m_alloc;
         }
 
-        Allocator* alloc_or_default() const {
-            return m_alloc ? m_alloc : GetDefaultAllocator(); // const: don't mutate
+        Memory::Allocator* alloc_or_default() const {
+            return m_alloc ? m_alloc : Memory::GetDefaultAllocator(); // const: don't mutate
         }
 
         void ensure_table() {
@@ -632,7 +632,7 @@ namespace Core {
 
             // allocate new table
             const u64 bytes = newCap * sizeof(Slot);
-            Allocator* a = alloc_or_default();
+            Memory::Allocator* a = alloc_or_default();
             Slot* newSlots = static_cast<Slot*>(Alloc(a, bytes, alignof(Slot)));
             if(!newSlots) {
                 CORE_LOG_ERROR(
@@ -642,8 +642,8 @@ namespace Core {
                     (unsigned long long)alignof(Slot),
                     a ? (a->name ? a->name : "Allocator") : "NULL_ALLOC",
                     (void*)a,
-                    GetDefaultAllocator() ? (GetDefaultAllocator()->name ? GetDefaultAllocator()->name : "Default") : "NULL_DEFAULT",
-                    (void*)GetDefaultAllocator()
+                    Memory::GetDefaultAllocator() ? (Memory::GetDefaultAllocator()->name ? Memory::GetDefaultAllocator()->name : "Default") : "NULL_DEFAULT",
+                    (void*)Memory::GetDefaultAllocator()
                 );
                 return false;
             }

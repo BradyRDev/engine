@@ -2,7 +2,7 @@
 #include <core/log.h>
 #include <cmath>
 
-namespace Core {
+namespace Math {
 
     f32 ToRadians(f32 degrees) {
         return degrees * (kPi / 180.0f);

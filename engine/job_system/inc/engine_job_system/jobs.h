@@ -8,7 +8,7 @@
 namespace ENGINE {
 
     // Lifecycle
-    bool Jobs_Init(const JobSystemConfig& cfg, Core::Allocator* alloc = nullptr);
+    bool Jobs_Init(const JobSystemConfig& cfg, Memory::Allocator* alloc = nullptr);
     void Jobs_Shutdown();
 
     // Submission
@@ -45,7 +45,7 @@ namespace ENGINE {
     // Utilities
     using ParallelForFunc = void(*)(u32 index, void* user);
     JobCounter* Jobs_ParallelFor(u32 begin, u32 end, u32 grainSize, ParallelForFunc fn, void* user);
-    Core::Allocator* Jobs_GetScratchAllocator();
+    Memory::Allocator* Jobs_GetScratchAllocator();
 
     // Debug / query (optional)
     bool Jobs_IsInitialized();

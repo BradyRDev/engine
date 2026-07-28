@@ -52,7 +52,7 @@ namespace ENGINE {
         return acc;
     }
 
-    AssetId AssetId_FromString(Core::StringView s, u64 seed) {
+    AssetId AssetId_FromString(Container::StringView s, u64 seed) {
         const u8* p = (const u8*)s.data;
         const u8* const bEnd = p + s.size;
 

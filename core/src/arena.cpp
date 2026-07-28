@@ -5,7 +5,7 @@
 #include <core/bit_util.h>
 #include <cstring>
 
-namespace Core {
+namespace Memory {
 
     static constexpr u64 kArenaBaseAlign = 64;
 
@@ -61,9 +61,9 @@ namespace Core {
 
     void* ArenaAlloc(Arena& a, u64 size, u64 align) {
         CORE_ASSERT(a.base != nullptr);
-        CORE_ASSERT(IsPow2(align));
+        CORE_ASSERT(Bit::IsPow2(align));
 
-        const u64 aligned = AlignUp(a.head, align);
+        const u64 aligned = Bit::AlignUp(a.head, align);
         const u64 newHead = aligned + size;
         if(newHead > a.capacity) {
             CORE_ASSERT(false && "Arena out of memory");
