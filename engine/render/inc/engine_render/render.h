@@ -14,17 +14,17 @@ namespace ENGINE {
 	void Render_Present();
 	void Render_Submit(const DrawItem& item);
 
-	void Render_Resize(u32 width, u32 height);
+	void Render_Resize(Core::u32 width, Core::u32 height);
 
-	u32 Render_GetWidth();
-	u32 Render_GetHeight();
+	Core::u32 Render_GetWidth();
+	Core::u32 Render_GetHeight();
 	bool Render_IsVsyncEnabled();
 	bool Render_IsTearingEnabled();
 
 	BufferHandle Render_CreateBuffer(const BufferDesc& desc);
-	bool Render_UpdateBuffer(BufferHandle buffer, const void* data, u64 size, u64 offset = 0);
+	bool Render_UpdateBuffer(BufferHandle buffer, const void* data, Core::u64 size, Core::u64 offset = 0);
 	void Render_DestroyBuffer(BufferHandle buffer);
-	UniformBinding Render_UploadUniformBufferData(BufferHandle handle, const void* data, u64 size);
+	UniformBinding Render_UploadUniformBufferData(BufferHandle handle, const void* data, Core::u64 size);
 	void Render_ResetUniformBuffer(BufferHandle handle);
 
 	ShaderHandle Render_CreateShader(const ShaderDesc& desc);

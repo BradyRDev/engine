@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace ENGINE {
+namespace Core {
 
     static inline u64 MaxU64(u64 a, u64 b) { return (a > b) ? a : b; }
 
@@ -20,8 +20,8 @@ namespace ENGINE {
     }
 
     static bool PtrIsBlockStart(const Pool& p, const void* ptr) {
-        ENGINE_ASSERT(p.base && p.blockSize);
-        ENGINE_ASSERT(PtrInPool(p, ptr));
+        CORE_ASSERT(p.base && p.blockSize);
+        CORE_ASSERT(PtrInPool(p, ptr));
         const u64 off = (u64)((const u8*)ptr - p.base);
         return (off % p.blockSize) == 0;
     }
@@ -90,7 +90,7 @@ namespace ENGINE {
 
     void PoolShutdown(Pool& p) {
 #if !defined(NDEBUG)
-        ENGINE_ASSERT(p.liveCount == 0 && "PoolShutdown: live allocations remain (leak / missing frees)");
+        CORE_ASSERT(p.liveCount == 0 && "PoolShutdown: live allocations remain (leak / missing frees)");
 #endif
 
 #if !defined(NDEBUG)
@@ -131,8 +131,8 @@ namespace ENGINE {
 #endif
 
     static u64 BlockIndexFromPtr(const Pool& p, const void* ptr) {
-        ENGINE_ASSERT(p.base && p.blockSize);
-        ENGINE_ASSERT(PtrInPool(p, ptr));
+        CORE_ASSERT(p.base && p.blockSize);
+        CORE_ASSERT(PtrInPool(p, ptr));
         const u64 off = (u64)((const u8*)ptr - p.base);
         return off / p.blockSize;
     }
@@ -141,7 +141,7 @@ namespace ENGINE {
 
     static void* PoolAllocFunc(Allocator* a, u64 size, u64 align) {
         Pool* p = (Pool*)a->user;
-        ENGINE_ASSERT(p);
+        CORE_ASSERT(p);
 
         // Defensive: pool must be initialized
         if(!p->base || p->blockCount == 0)
@@ -156,7 +156,7 @@ namespace ENGINE {
             return nullptr;
 
 #if !defined(NDEBUG)
-        ENGINE_ASSERT(IsPow2(align));
+        CORE_ASSERT(IsPow2(align));
 #endif
 
         // STRICT: only allow requests up to payloadSize (not stride)
@@ -175,11 +175,11 @@ namespace ENGINE {
         ++p->liveCount;
 
 #if !defined(NDEBUG)
-        ENGINE_ASSERT(p->debugAllocBits && "Pool debug bitset missing");
+        CORE_ASSERT(p->debugAllocBits && "Pool debug bitset missing");
         const u64 idx = BlockIndexFromPtr(*p, node);
-        ENGINE_ASSERT(idx < p->blockCount && "Pool pointer produced invalid block index");
+        CORE_ASSERT(idx < p->blockCount && "Pool pointer produced invalid block index");
 
-        ENGINE_ASSERT(!DebugBitTest(*p, idx) && "Pool freelist corruption: allocating already-allocated block");
+        CORE_ASSERT(!DebugBitTest(*p, idx) && "Pool freelist corruption: allocating already-allocated block");
         DebugBitSet(*p, idx);
 #endif
 
@@ -188,7 +188,7 @@ namespace ENGINE {
 
     static void PoolFreeFunc(Allocator* a, void* ptr, u64 size, u64 align) {
         Pool* p = (Pool*)a->user;
-        ENGINE_ASSERT(p);
+        CORE_ASSERT(p);
 
         if(!ptr)
             return;
@@ -199,20 +199,20 @@ namespace ENGINE {
             return; // or ENGINE_ASSERT(false) if you prefer to catch hard
 
 #if !defined(NDEBUG)
-        ENGINE_ASSERT(IsPow2(align));
+        CORE_ASSERT(IsPow2(align));
 
-        ENGINE_ASSERT(PtrInPool(*p, ptr) && "Pointer not from this pool");
-        ENGINE_ASSERT(PtrIsBlockStart(*p, ptr) && "Pointer not aligned to pool block start");
-        ENGINE_ASSERT(align <= p->blockAlign && "Free align mismatch (larger than pool align)");
+        CORE_ASSERT(PtrInPool(*p, ptr) && "Pointer not from this pool");
+        CORE_ASSERT(PtrIsBlockStart(*p, ptr) && "Pointer not aligned to pool block start");
+        CORE_ASSERT(align <= p->blockAlign && "Free align mismatch (larger than pool align)");
 
         // Helpful debug: catch freeing with impossible size for this pool
-        ENGINE_ASSERT(size <= p->payloadSize && "Free size exceeds pool payloadSize");
+        CORE_ASSERT(size <= p->payloadSize && "Free size exceeds pool payloadSize");
 
-        ENGINE_ASSERT(p->debugAllocBits && "Pool debug bitset missing");
+        CORE_ASSERT(p->debugAllocBits && "Pool debug bitset missing");
         const u64 idx = BlockIndexFromPtr(*p, ptr);
-        ENGINE_ASSERT(idx < p->blockCount && "Pool pointer produced invalid block index");
+        CORE_ASSERT(idx < p->blockCount && "Pool pointer produced invalid block index");
 
-        ENGINE_ASSERT(DebugBitTest(*p, idx) && "Pool double-free or invalid free detected");
+        CORE_ASSERT(DebugBitTest(*p, idx) && "Pool double-free or invalid free detected");
         DebugBitClear(*p, idx);
 #else
         (void)size; (void)align;
@@ -222,7 +222,7 @@ namespace ENGINE {
         node->next = (FreeNode*)p->freeList;
         p->freeList = node;
 
-        ENGINE_ASSERT(p->liveCount > 0);
+        CORE_ASSERT(p->liveCount > 0);
         --p->liveCount;
     }
 

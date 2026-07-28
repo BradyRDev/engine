@@ -1,9 +1,9 @@
-#ifndef ENGINE_TYPES_H_
-#define ENGINE_TYPES_H_
+#ifndef CORE_TYPES_H_
+#define CORE_TYPES_H_
 
 #include <cstdint>
 
-namespace ENGINE {
+namespace Core {
     using u8 = std::uint8_t;
     using u16 = std::uint16_t;
     using u32 = std::uint32_t;
@@ -18,6 +18,6 @@ namespace ENGINE {
     using f64 = double;
 }
 
-#define ENGINE_ARRAY_COUNT(arr) (sizeof(arr) / sizeof((arr)[0]))
+#define CORE_ARRAY_COUNT(arr) (sizeof(arr) / sizeof((arr)[0]))
 
 #endif

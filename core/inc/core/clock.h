@@ -1,9 +1,9 @@
-#ifndef ENGINE_CLOCK_H_
-#define ENGINE_CLOCK_H_
+#ifndef CORE_CLOCK_H_
+#define CORE_CLOCK_H_
 
 #include <core/types.h>
 
-namespace ENGINE {
+namespace Core {
 
     class Clock {
     public:

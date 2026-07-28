@@ -1,9 +1,9 @@
-#ifndef ENGINE_MATH_TYPES_H_
-#define ENGINE_MATH_TYPES_H_
+#ifndef CORE_MATH_TYPES_H_
+#define CORE_MATH_TYPES_H_
 
 #include <core/types.h>
 
-namespace ENGINE {
+namespace Core {
 	
     struct Float2 {
         f32 x = 0.0f;
@@ -33,4 +33,4 @@ namespace ENGINE {
     };
 }
 
-#endif // !ENGINE_MATH_TYPES_H_
+#endif

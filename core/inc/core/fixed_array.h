@@ -1,5 +1,5 @@
-#ifndef ENGINE_FIXED_ARRAY_H_
-#define ENGINE_FIXED_ARRAY_H_
+#ifndef CORE_FIXED_ARRAY_H_
+#define CORE_FIXED_ARRAY_H_
 
 #include <core/types.h>
 #include <core/memory.h>
@@ -26,7 +26,7 @@
 /// - For non-trivially default-constructible types, elements are default-constructed with placement-new.
 ///
 /// **Failure model:** Allocation failures trigger assertions in Debug builds.
-namespace ENGINE {
+namespace Core {
 
     /// Fixed-size owning array of `T`.
     ///
@@ -58,7 +58,7 @@ namespace ENGINE {
             if(this->m_count == 0) return;
 
             this->m_data = static_cast<T*>(Alloc(this->m_alloc, sizeof(T) * this->m_count, alignof(T)));
-            ENGINE_ASSERT(this->m_data && "FixedArray allocation failed");
+            CORE_ASSERT(this->m_data && "FixedArray allocation failed");
 
             if constexpr(std::is_trivially_default_constructible_v<T>) {
                 // OK to do nothing; memory contains indeterminate values for POD.
@@ -101,13 +101,13 @@ namespace ENGINE {
         ///
         /// **Debug:** Asserts `i < size()`.
         T& operator[](u64 i) {
-            ENGINE_ASSERT(i < this->m_count);
+            CORE_ASSERT(i < this->m_count);
             return this->m_data[i];
         }
 
         /// Element access with bounds check in Debug builds (const).
         const T& operator[](u64 i) const {
-            ENGINE_ASSERT(i < this->m_count);
+            CORE_ASSERT(i < this->m_count);
             return this->m_data[i];
         }
 

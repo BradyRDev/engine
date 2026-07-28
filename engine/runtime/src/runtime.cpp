@@ -13,7 +13,7 @@ namespace ENGINE {
 
     void Runtime::ensureAllocator() {
         if(!this->m_alloc)
-            this->m_alloc = GetDefaultAllocator();
+            this->m_alloc = Core::GetDefaultAllocator();
 
         // Only set allocators when arrays are empty (setAllocator asserts this)
         if(this->m_inits.allocator() == nullptr) {
@@ -56,7 +56,7 @@ namespace ENGINE {
         }
     }
 
-    void Runtime::requestQuit(i32 exitCode) {
+    void Runtime::requestQuit(Core::i32 exitCode) {
         this->m_quitRequested = true;
         this->m_quitCode = exitCode;
     }
@@ -66,7 +66,7 @@ namespace ENGINE {
 
 #if !defined(NDEBUG)
         // Main thread = runtime thread
-        ENGINE::TrackingSetThreadTag(ENGINE::AllocTag::Runtime);
+        Core::TrackingSetThreadTag(Core::AllocTag::Runtime);
 #endif
 
         ShutdownStack stack(this->m_alloc);
@@ -76,9 +76,9 @@ namespace ENGINE {
         if(this->m_desc.memory.frameArenaSize > 0) {
             const bool ok = ArenaInit(this->m_frameArena, this->m_alloc, this->m_desc.memory.frameArenaSize);
             if(!ok) {
-                ENGINE_LOG_ERROR("Frame arena init failed (%llu bytes).", static_cast<unsigned long long>(this->m_desc.memory.frameArenaSize));
+                CORE_LOG_ERROR("Frame arena init failed (%llu bytes).", static_cast<unsigned long long>(this->m_desc.memory.frameArenaSize));
                 stack.run();
-                return static_cast<int>(ENGINE::ERROR_CODE::OutOfMemory);
+                return static_cast<int>(Core::ERROR_CODE::OutOfMemory);
             }
 
             this->m_frameAlloc = MakeArenaAllocator(this->m_frameArena);
@@ -104,22 +104,22 @@ namespace ENGINE {
         wdesc.height = m_desc.height;
         wdesc.resizable = m_desc.resizable;
 
-        ENGINE::Error err = ENGINE::PLATFORM::CreatePlatformWindow(&this->m_window, wdesc);
-        if(ENGINE_FAILED(err)) {
+        Core::Error err = ENGINE::PLATFORM::CreatePlatformWindow(&this->m_window, wdesc);
+        if(CORE_FAILED(err)) {
             char buf[128];
-            ENGINE::Error_ToString(err, buf, 128);
-            ENGINE_LOG_ERROR("CreatePlatformWindow failed: %s", buf);
+            Core::Error_ToString(err, buf, 128);
+            CORE_LOG_ERROR("CreatePlatformWindow failed: %s", buf);
             stack.run();
             return err;
         }
 
         stack.push([this] {
             if(this->m_window) {
-                const ENGINE::Error e = PLATFORM::DestroyPlatformWindow(this->m_window);
-                if(ENGINE_FAILED(e)) {
+                const Core::Error e = PLATFORM::DestroyPlatformWindow(this->m_window);
+                if(CORE_FAILED(e)) {
                     char buf[128];
-                    ENGINE::Error_ToString(e, buf, 128);
-                    ENGINE_LOG_WARN("DestroyPlatformWindow failed: %s", buf);
+                    Core::Error_ToString(e, buf, 128);
+                    CORE_LOG_WARN("DestroyPlatformWindow failed: %s", buf);
                 }
                 this->m_window = nullptr;
             }
@@ -140,9 +140,9 @@ namespace ENGINE {
         rdesc.allowTearing = true;
 
         if(!ENGINE::Render_Init(rdesc)) {
-            ENGINE_LOG_ERROR("Render_Init failed.");
+            CORE_LOG_ERROR("Render_Init failed.");
             stack.run();
-            return static_cast<int>(ENGINE::ERROR_CODE::RenderInitFail);
+            return static_cast<int>(Core::ERROR_CODE::RenderInitFail);
         }
 
         stack.push([] {
@@ -151,23 +151,23 @@ namespace ENGINE {
 
         // ---- Job system init ----
         // Use runtime allocator (defaults to tracked heap in debug via entry.cpp)
-        Allocator* jsAlloc = this->m_alloc;
+        Core::Allocator* jsAlloc = this->m_alloc;
 
         // cfg could be from m_desc.jobs if you add it to RuntimeDesc, otherwise make a local default
         JobSystemConfig cfg = this->m_desc.jobs;
 
         const bool ok = ENGINE::Jobs_Init(cfg, jsAlloc);
         if(!ok) {
-            ENGINE_LOG_ERROR("Jobs_Init failed.");
+            CORE_LOG_ERROR("Jobs_Init failed.");
             stack.run();
-            return static_cast<int>(ERROR_CODE::OutOfMemory);
+            return static_cast<int>(Core::ERROR_CODE::OutOfMemory);
         }
 
         stack.push([] { Jobs_Shutdown(); });
 
         // Ensure shutdown callbacks run even if we early-exit
         stack.push([this] {
-            for(u64 i = this->m_shutdowns.size(); i-- > 0; ) {
+            for(Core::u64 i = this->m_shutdowns.size(); i-- > 0; ) {
                 const auto& cb = this->m_shutdowns[i];
                 cb.fn(cb.user);
             }
@@ -176,12 +176,12 @@ namespace ENGINE {
         this->m_clock.init();
 
         // Init callbacks (user systems)
-        for(u64 i = 0; i < this->m_inits.size(); ++i) {
+        for(Core::u64 i = 0; i < this->m_inits.size(); ++i) {
             const auto& cb = this->m_inits[i];
             if(!cb.fn(cb.user)) {
-                ENGINE_LOG_ERROR("Runtime init callback failed.");
+                CORE_LOG_ERROR("Runtime init callback failed.");
                 stack.run();
-                return static_cast<int>(ENGINE::ERROR_CODE::InitFail);
+                return static_cast<int>(Core::ERROR_CODE::InitFail);
             }
         }
 
@@ -214,8 +214,8 @@ namespace ENGINE {
             PLATFORM::InputPollControllers();
 
             if(PLATFORM::WasResized(this->m_window)) {
-                const u32 newWidth = PLATFORM::Width(this->m_window);
-                const u32 newHeight = PLATFORM::Height(this->m_window);
+                const Core::u32 newWidth = PLATFORM::Width(this->m_window);
+                const Core::u32 newHeight = PLATFORM::Height(this->m_window);
 
                 if(newWidth > 0 && newHeight > 0)
                     ENGINE::Render_Resize(newWidth, newHeight);
@@ -224,7 +224,7 @@ namespace ENGINE {
             }
 
             // 3) Time step
-            f64 dt = this->m_clock.tick();
+            Core::f64 dt = this->m_clock.tick();
             if(dt > this->m_desc.config.maxDeltaSeconds)
                 dt = this->m_desc.config.maxDeltaSeconds;
 
@@ -233,15 +233,15 @@ namespace ENGINE {
             // 4) Run phases
 #if !defined(NDEBUG)
             {
-                ENGINE::TrackingTagScope scope(ENGINE::AllocTag::Runtime);
+                Core::TrackingTagScope scope(Core::AllocTag::Runtime);
                 for(const auto& cb : this->m_preTicks)  cb.fn(cb.user, dt);
             }
             {
-                ENGINE::TrackingTagScope scope(ENGINE::AllocTag::Runtime);
+                Core::TrackingTagScope scope(Core::AllocTag::Runtime);
                 for(const auto& cb : this->m_ticks)     cb.fn(cb.user, dt);
             }
             {
-                ENGINE::TrackingTagScope scope(ENGINE::AllocTag::Runtime);
+                Core::TrackingTagScope scope(Core::AllocTag::Runtime);
                 for(const auto& cb : this->m_postTicks) cb.fn(cb.user, dt);
             }
 #else

@@ -3,7 +3,7 @@
 #include <core/bit_util.h>
 #include <core/alloc_tracking.h>
 
-namespace ENGINE {
+namespace Core {
 
     // --- Default allocator (engine-wide) ---
 
@@ -15,7 +15,7 @@ namespace ENGINE {
 #endif
 
     void MemoryInit(Allocator* backingDefault) {
-        ENGINE_ASSERT(backingDefault && backingDefault->alloc && backingDefault->free);
+        CORE_ASSERT(backingDefault && backingDefault->alloc && backingDefault->free);
         SetDefaultAllocator(backingDefault);
 
 #if !defined(NDEBUG)
@@ -54,38 +54,38 @@ namespace ENGINE {
         if(!st) return;
 
         if(st->liveBytes != 0) {
-            ENGINE_LOG_WARN("=== LIVE ALLOCATIONS DETECTED (default allocator) ===");
+            CORE_LOG_WARN("=== LIVE ALLOCATIONS DETECTED (default allocator) ===");
             TrackingWrapperDumpLive(g_tracked);
         }
     }
 #endif
 
     Allocator* GetDefaultAllocator() {
-        ENGINE_ASSERT(g_default && "Default allocator not set. Call SetDefaultAllocator() during engine startup.");
+        CORE_ASSERT(g_default && "Default allocator not set. Call SetDefaultAllocator() during engine startup.");
         return g_default;
     }
 
     void SetDefaultAllocator(Allocator* a) {
-        ENGINE_ASSERT(a && a->alloc && a->free && a->realloc);
+        CORE_ASSERT(a && a->alloc && a->free && a->realloc);
         g_default = a;
     }
 
     void* Alloc(Allocator* a, u64 size, u64 align) {
-        ENGINE_ASSERT(IsPow2(align));
+        CORE_ASSERT(IsPow2(align));
         if(!a || !a->alloc)
             return nullptr;
         return a->alloc(a, size, align);
     }
 
     void Free(Allocator* a, void* ptr, u64 size, u64 align) {
-        ENGINE_ASSERT(IsPow2(align));
+        CORE_ASSERT(IsPow2(align));
         if(!a || !a->free)
             return;
         a->free(a, ptr, size, align);
     }
 
     void* Realloc(Allocator* a, void* ptr, u64 oldSize, u64 newSize, u64 align) {
-        ENGINE_ASSERT(IsPow2(align));
+        CORE_ASSERT(IsPow2(align));
         if(!a || !a->realloc)
             return nullptr;
         return a->realloc(a, ptr, oldSize, newSize, align);

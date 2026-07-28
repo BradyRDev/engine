@@ -10,10 +10,10 @@ namespace ENGINE {
 
     struct QuitState {
         bool requested = false;
-        i32 exitCode = 0;
+        Core::i32 exitCode = 0;
     };
 
-    inline void RequestQuit(QuitState& q, i32 code = 0) {
+    inline void RequestQuit(QuitState& q, Core::i32 code = 0) {
         q.requested = true;
         q.exitCode = code;
     }
@@ -22,25 +22,25 @@ namespace ENGINE {
     public:
         ShutdownStack() = default;
 
-        explicit ShutdownStack(Allocator* alloc) : m_fns(alloc) {}
+        explicit ShutdownStack(Core::Allocator* alloc) : m_fns(alloc) {}
 
-        void setAllocator(Allocator* alloc) { this->m_fns.setAllocator(alloc); }
+        void setAllocator(Core::Allocator* alloc) { this->m_fns.setAllocator(alloc); }
 
         void push(std::function<void()> fn) { this->m_fns.push_back(std::move(fn)); }
 
-        void reserve(u64 n) { this->m_fns.reserve(n); }
+        void reserve(Core::u64 n) { this->m_fns.reserve(n); }
 
         void run() {
-            for(u64 i = m_fns.size(); i-- > 0; ) {
+            for(Core::u64 i = m_fns.size(); i-- > 0; ) {
                 m_fns[i]();
             }
             m_fns.clear();
         }
 
-        u64 size() const { return m_fns.size(); }
+        Core::u64 size() const { return m_fns.size(); }
 
     private:
-        Array<std::function<void()>> m_fns;
+        Core::Array<std::function<void()>> m_fns;
     };
 
 }

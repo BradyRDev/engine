@@ -9,7 +9,7 @@
 #include <stdlib.h> // posix_memalign
 #endif
 
-namespace ENGINE {
+namespace Core {
 
     static void* HeapAllocAligned(u64 size, u64 align) {
         if(size == 0) size = 1;

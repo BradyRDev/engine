@@ -1,5 +1,5 @@
-#ifndef ENGINE_STRING_VIEW_H_
-#define ENGINE_STRING_VIEW_H_
+#ifndef CORE_STRING_VIEW_H_
+#define CORE_STRING_VIEW_H_
 
 #include <core/types.h>
 #include <core/assert.h>
@@ -15,7 +15,7 @@
 /// **Lifetime:** The referenced memory must outlive the StringView.
 /// **Thread-safety:** Safe to copy and pass between threads as a value, but the underlying data must be
 /// valid and properly synchronized by the caller.
-namespace ENGINE {
+namespace Core {
 
     /// Non-owning view into a character buffer.
     ///
@@ -58,7 +58,7 @@ namespace ENGINE {
         ///
         /// **Debug:** Asserts `i < size`.
         char operator[](u64 i) const {
-            ENGINE_ASSERT(i < size);
+            CORE_ASSERT(i < size);
             return data[i];
         }
     };

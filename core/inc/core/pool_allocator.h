@@ -1,5 +1,5 @@
-#ifndef ENGINE_POOL_ALLOCATOR_H_
-#define ENGINE_POOL_ALLOCATOR_H_
+#ifndef CORE_POOL_ALLOCATOR_H_
+#define CORE_POOL_ALLOCATOR_H_
 
 #include <core/memory.h>
 
@@ -16,7 +16,7 @@
 /// **Thread-safety:** Not thread-safe.
 /// **Ownership:** Pool owns its backing storage allocated from `backing`.
 
-namespace ENGINE {
+namespace Core {
 
     /// Fixed-capacity pool of equal-sized blocks.
     ///

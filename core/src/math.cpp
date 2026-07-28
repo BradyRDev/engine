@@ -2,7 +2,7 @@
 #include <core/log.h>
 #include <cmath>
 
-namespace ENGINE {
+namespace Core {
 
     f32 ToRadians(f32 degrees) {
         return degrees * (kPi / 180.0f);
@@ -254,7 +254,7 @@ namespace ENGINE {
 
         const Float3 forward = eye - at;
         if(MagnitudeSq(forward) <= 0.000001f) {
-            ENGINE_LOG_WARN("LookAtRH: eye and target are identical");
+            CORE_LOG_WARN("LookAtRH: eye and target are identical");
             return Mat4Identity();
         }
 

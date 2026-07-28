@@ -1,6 +1,6 @@
 #include <core/string_view.h>
 
-namespace ENGINE {
+namespace Core {
 
     u64 CStringLen(const char* s) {
         if(!s)

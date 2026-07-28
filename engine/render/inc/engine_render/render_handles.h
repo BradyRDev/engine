@@ -5,7 +5,7 @@
 
 namespace ENGINE {
 
-    enum class RenderHandleType : u8 {
+    enum class RenderHandleType : Core::u8 {
         Invalid = 0,
         Buffer,
         Shader,
@@ -17,7 +17,7 @@ namespace ENGINE {
         Material
     };
 
-    enum class RenderHandleSubType : u8 {
+    enum class RenderHandleSubType : Core::u8 {
         None = 0,
 
         // Buffer
@@ -36,38 +36,38 @@ namespace ENGINE {
     };
 
     struct RenderHandle {
-        u64 value = 0;
+        Core::u64 value = 0;
     };
 
-    inline bool IsValidHandleValue(u64 value) {
+    inline bool IsValidHandleValue(Core::u64 value) {
         return value != 0;
     }
 
-    inline u64 MakeRenderHandleValue(RenderHandleType type, RenderHandleSubType subtype, u16 generation, u32 index) {
+    inline Core::u64 MakeRenderHandleValue(RenderHandleType type, RenderHandleSubType subtype, Core::u16 generation, Core::u32 index) {
         if(type == RenderHandleType::Invalid || generation == 0 || index == 0)
             return 0;
 
         return
-            (static_cast<u64>(static_cast<u8>(type)) << 56) |
-            (static_cast<u64>(static_cast<u8>(subtype)) << 48) |
-            (static_cast<u64>(generation) << 32) |
-            static_cast<u64>(index);
+            (static_cast<Core::u64>(static_cast<Core::u8>(type)) << 56) |
+            (static_cast<Core::u64>(static_cast<Core::u8>(subtype)) << 48) |
+            (static_cast<Core::u64>(generation) << 32) |
+            static_cast<Core::u64>(index);
     }
 
-    inline RenderHandleType GetRenderHandleType(u64 value) {
+    inline RenderHandleType GetRenderHandleType(Core::u64 value) {
         return static_cast<RenderHandleType>((value >> 56) & 0xFFu);
     }
 
-    inline RenderHandleSubType GetRenderHandleSubType(u64 value) {
+    inline RenderHandleSubType GetRenderHandleSubType(Core::u64 value) {
         return static_cast<RenderHandleSubType>((value >> 48) & 0xFFu);
     }
 
-    inline u16 GetRenderHandleGeneration(u64 value) {
-        return static_cast<u16>((value >> 32) & 0xFFFFu);
+    inline Core::u16 GetRenderHandleGeneration(Core::u64 value) {
+        return static_cast<Core::u16>((value >> 32) & 0xFFFFu);
     }
 
-    inline u32 GetRenderHandleIndex(u64 value) {
-        return static_cast<u32>(value & 0xFFFFFFFFu);
+    inline Core::u32 GetRenderHandleIndex(Core::u64 value) {
+        return static_cast<Core::u32>(value & 0xFFFFFFFFu);
     }
 
     inline bool IsRenderHandleType(RenderHandle h, RenderHandleType type) {

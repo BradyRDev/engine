@@ -1,5 +1,5 @@
-#ifndef ENGINE_HASH_MAP_H_
-#define ENGINE_HASH_MAP_H_
+#ifndef CORE_HASH_MAP_H_
+#define CORE_HASH_MAP_H_
 
 #include <core/types.h>
 #include <core/memory.h>
@@ -30,7 +30,7 @@
 ///   unless rehash occurs (this implementation does not shrink automatically).
 ///
 /// **Thread-safety:** Not thread-safe.
-namespace ENGINE {
+namespace Core {
 
     // --- Hash / Eq traits ---
 
@@ -573,7 +573,7 @@ namespace ENGINE {
 
         void destroy_slot(u64 idx) {
             Slot& s = m_slots[idx];
-            ENGINE_ASSERT(s.hash != 0);
+            CORE_ASSERT(s.hash != 0);
             s.key.~K();
             s.val.~V();
             s.hash = 0;
@@ -635,7 +635,7 @@ namespace ENGINE {
             Allocator* a = alloc_or_default();
             Slot* newSlots = static_cast<Slot*>(Alloc(a, bytes, alignof(Slot)));
             if(!newSlots) {
-                ENGINE_LOG_ERROR(
+                CORE_LOG_ERROR(
                     "HashMap::rehash alloc FAILED: newCap=%llu bytes=%llu align=%llu alloc=%s (%p) default=%s (%p)",
                     (unsigned long long)newCap,
                     (unsigned long long)bytes,

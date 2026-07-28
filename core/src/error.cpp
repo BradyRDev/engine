@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-namespace ENGINE {
+namespace Core {
 
     u32 Error_ToString(Error e, char* dst, u32 dstSize) {
         if(!dst || dstSize == 0) return 0;

@@ -27,35 +27,35 @@ namespace ENGINE {
     // If full, PushBottom returns false (caller can spill to global inject queue).
     // ------------------------------------------------------------
 
-    struct alignas(kCacheLineBytes) ChaseLevDeque {
-        Allocator* alloc = nullptr;
+    struct alignas(Core::kCacheLineBytes) ChaseLevDeque {
+        Core::Allocator* alloc = nullptr;
 
-        u32 capacity = 0;  // power-of-two
-        u32 mask = 0;      // capacity - 1
+        Core::u32 capacity = 0;  // power-of-two
+        Core::u32 mask = 0;      // capacity - 1
         Job* buffer = nullptr;
 
         // Thieves coordinate via top; owner updates bottom.
-        alignas(kCacheLineBytes) std::atomic<u32> top{ 0 };
-        alignas(kCacheLineBytes) std::atomic<u32> bottom{ 0 };
+        alignas(Core::kCacheLineBytes) std::atomic<Core::u32> top{ 0 };
+        alignas(Core::kCacheLineBytes) std::atomic<Core::u32> bottom{ 0 };
     };
 
-    inline bool ChaseLev_Init(ChaseLevDeque& d, Allocator* alloc, u32 capacity) {
-        ENGINE_ASSERT(d.buffer == nullptr && "ChaseLev_Init called twice without Shutdown");
+    inline bool ChaseLev_Init(ChaseLevDeque& d, Core::Allocator* alloc, Core::u32 capacity) {
+        CORE_ASSERT(d.buffer == nullptr && "ChaseLev_Init called twice without Shutdown");
 
         if(!alloc)
-            alloc = GetDefaultAllocator();
-        ENGINE_ASSERT(alloc);
+            alloc = Core::GetDefaultAllocator();
+        CORE_ASSERT(alloc);
 
         if(capacity < 2)
             capacity = 2;
-        capacity = static_cast<u32>(NextPow2(static_cast<u64>(capacity)));
+        capacity = static_cast<Core::u32>(Core::NextPow2(static_cast<Core::u64>(capacity)));
 
         d.alloc = alloc;
         d.capacity = capacity;
         d.mask = capacity - 1;
 
-        const u64 bytes = (u64)d.capacity * sizeof(Job);
-        d.buffer = (Job*)Alloc(d.alloc, bytes, kCacheLineBytes);
+        const Core::u64 bytes = (Core::u64)d.capacity * sizeof(Job);
+        d.buffer = (Job*)Alloc(d.alloc, bytes, Core::kCacheLineBytes);
         if(!d.buffer)
             return false;
 
@@ -66,8 +66,8 @@ namespace ENGINE {
 
     inline void ChaseLev_Shutdown(ChaseLevDeque& d) {
         if(d.buffer) {
-            const u64 bytes = (u64)d.capacity * sizeof(Job);
-            Free(d.alloc, d.buffer, bytes, kCacheLineBytes);
+            const Core::u64 bytes = (Core::u64)d.capacity * sizeof(Job);
+            Free(d.alloc, d.buffer, bytes, Core::kCacheLineBytes);
             d.buffer = nullptr;
         }
         d.alloc = nullptr;
@@ -80,13 +80,13 @@ namespace ENGINE {
     /// Owner-only: push a job onto the bottom.
     /// Returns false if full.
     inline bool ChaseLev_PushBottom(ChaseLevDeque& d, const Job& j) {
-        ENGINE_ASSERT(d.buffer && d.capacity);
-        ENGINE_ASSERT(IsPow2(d.capacity));
+        CORE_ASSERT(d.buffer && d.capacity);
+        CORE_ASSERT(Core::IsPow2(d.capacity));
 
-        const u32 b = d.bottom.load(std::memory_order_relaxed);
-        const u32 t = d.top.load(std::memory_order_acquire);
+        const Core::u32 b = d.bottom.load(std::memory_order_relaxed);
+        const Core::u32 t = d.top.load(std::memory_order_acquire);
 
-        const u32 size = b - t;
+        const Core::u32 size = b - t;
         if(size >= d.capacity)
             return false;
 
@@ -97,11 +97,11 @@ namespace ENGINE {
 
     /// Owner-only: pop from bottom (LIFO). Returns false if empty.
     inline bool ChaseLev_PopBottom(ChaseLevDeque& d, Job& out) {
-        ENGINE_ASSERT(d.buffer && d.capacity);
-        ENGINE_ASSERT(IsPow2(d.capacity));
+        CORE_ASSERT(d.buffer && d.capacity);
+        CORE_ASSERT(Core::IsPow2(d.capacity));
 
-        u32 b = d.bottom.load(std::memory_order_relaxed);
-        u32 t = d.top.load(std::memory_order_acquire);
+        Core::u32 b = d.bottom.load(std::memory_order_relaxed);
+        Core::u32 t = d.top.load(std::memory_order_acquire);
 
         // Empty?
         if(b == t)
@@ -113,11 +113,11 @@ namespace ENGINE {
         std::atomic_thread_fence(std::memory_order_seq_cst);
 
         t = d.top.load(std::memory_order_acquire);
-        const u32 size = b - t;
+        const Core::u32 size = b - t;
 
         // If a thief stole the last job between our empty check and decrement,
         // we can observe b < t logically; handle by restoring.
-        if((i32)size < 0) {
+        if((Core::i32)size < 0) {
             d.bottom.store(b + 1, std::memory_order_relaxed);
             return false;
         }
@@ -125,7 +125,7 @@ namespace ENGINE {
         out = d.buffer[b & d.mask];
 
         if(size == 0) {
-            u32 expected = t;
+            Core::u32 expected = t;
             if(!d.top.compare_exchange_strong(
                 expected, t + 1,
                 std::memory_order_seq_cst,
@@ -145,24 +145,24 @@ namespace ENGINE {
 
     /// Thief-only: steal from top (FIFO). Returns false if empty.
     inline bool ChaseLev_StealTop(ChaseLevDeque& d, Job& out) {
-        ENGINE_ASSERT(d.buffer && d.capacity);
-        ENGINE_ASSERT(IsPow2(d.capacity));
+        CORE_ASSERT(d.buffer && d.capacity);
+        CORE_ASSERT(Core::IsPow2(d.capacity));
 
-        SpinWait sw;
+        Core::SpinWait sw;
 
         for(;;) {
-            const u32 t = d.top.load(std::memory_order_acquire);
+            const Core::u32 t = d.top.load(std::memory_order_acquire);
 
             std::atomic_thread_fence(std::memory_order_seq_cst);
 
-            const u32 b = d.bottom.load(std::memory_order_acquire);
+            const Core::u32 b = d.bottom.load(std::memory_order_acquire);
 
-            const u32 size = b - t;
-            if((i32)size <= 0) return false;
+            const Core::u32 size = b - t;
+            if((Core::i32)size <= 0) return false;
 
             out = d.buffer[t & d.mask];
 
-            u32 expected = t;
+            Core::u32 expected = t;
             if(d.top.compare_exchange_weak(
                 expected, t + 1,
                 std::memory_order_seq_cst,

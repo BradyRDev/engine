@@ -1,5 +1,5 @@
-#ifndef ENGINE_ARENA_H_
-#define ENGINE_ARENA_H_
+#ifndef CORE_ARENA_H_
+#define CORE_ARENA_H_
 
 #include <core/memory.h>
 
@@ -14,7 +14,7 @@
 ///
 /// **Thread-safety:** Not thread-safe.
 /// **Ownership:** The arena owns its backing block allocated from `backing`.
-namespace ENGINE {
+namespace Core {
 
     /// Linear bump allocator backed by a parent @ref Allocator.
     ///

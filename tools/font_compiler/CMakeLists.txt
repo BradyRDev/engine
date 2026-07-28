@@ -11,6 +11,8 @@ add_library(wm_font_compiler STATIC
     "font_endian.h"
     "maxp_table.h" 
     "maxp_table.cpp"
+    "loca_table.h"
+    "loca_table.cpp"
 )
 
 target_compile_features(wm_font_compiler PUBLIC cxx_std_20)

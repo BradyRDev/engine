@@ -1,7 +1,7 @@
 #include <core/alloc_tracking.h>
 #include <core/assert.h>
 
-namespace ENGINE {
+namespace Core {
 
 #if !defined(NDEBUG)
 
@@ -71,7 +71,7 @@ namespace ENGINE {
         // Allocate from backing first
         void* p = w->backing.alloc(&w->backing, size ? size : 1, align);
         if(!p) {
-            ENGINE_LOG_ERROR("TAlloc backing FAILED: size=%llu align=%llu backing=%s (%p)",
+            CORE_LOG_ERROR("TAlloc backing FAILED: size=%llu align=%llu backing=%s (%p)",
                 (unsigned long long)size,
                 (unsigned long long)align,
                 w->backing.name ? w->backing.name : "Backing",
@@ -117,29 +117,29 @@ namespace ENGINE {
 
             w->stats.freeCount++;
 
-            ENGINE_ASSERT(size != 0 && "Tracking allocator requires sized Free(ptr, size) for accurate stats");
-            ENGINE_ASSERT(w->liveInit);
+            CORE_ASSERT(size != 0 && "Tracking allocator requires sized Free(ptr, size) for accurate stats");
+            CORE_ASSERT(w->liveInit);
 
             TrackingRecord* rec = w->live.find(ptr);
             if(!rec) {
-                ENGINE_LOG_ERROR("Tracking free untracked: ptr=%p size=%llu align=%llu",
+                CORE_LOG_ERROR("Tracking free untracked: ptr=%p size=%llu align=%llu",
                     ptr, (unsigned long long)size, (unsigned long long)align);
-                ENGINE_LOG_ERROR("Tracking live map size=%llu", (unsigned long long)w->live.size());
+                CORE_LOG_ERROR("Tracking live map size=%llu", (unsigned long long)w->live.size());
             }
-            ENGINE_ASSERT(rec && "Free of pointer not tracked by this allocator (wrong allocator or double free)");
-            ENGINE_ASSERT(rec->size == size && "Free size mismatch vs tracked allocation size");
+            CORE_ASSERT(rec && "Free of pointer not tracked by this allocator (wrong allocator or double free)");
+            CORE_ASSERT(rec->size == size && "Free size mismatch vs tracked allocation size");
 
             const AllocTag tag = rec->tag;
 
-            ENGINE_ASSERT(w->stats.liveBytes >= size && "Tracking allocator underflow: Free size exceeds liveBytes");
+            CORE_ASSERT(w->stats.liveBytes >= size && "Tracking allocator underflow: Free size exceeds liveBytes");
             w->stats.liveBytes -= size;
 
             TaggedStats& ts = w->byTag[TagIndex(tag)];
             ts.freeCount++;
-            ENGINE_ASSERT(ts.liveBytes >= size && "Tracking allocator underflow: Free size exceeds tag liveBytes");
+            CORE_ASSERT(ts.liveBytes >= size && "Tracking allocator underflow: Free size exceeds tag liveBytes");
             ts.liveBytes -= size;
 
-            ENGINE_ASSERT(w->live.erase(ptr));
+            CORE_ASSERT(w->live.erase(ptr));
         }
 
         Free(&w->backing, ptr, size, align);
@@ -176,7 +176,7 @@ namespace ENGINE {
                 if(ts.liveBytes > ts.peakBytes)
                     ts.peakBytes = ts.liveBytes;
 
-                ENGINE_ASSERT(w->liveInit);
+                CORE_ASSERT(w->liveInit);
                 TrackingRecord rec{};
                 rec.size = newSize;
                 rec.threadId = ThreadId();
@@ -193,24 +193,24 @@ namespace ENGINE {
                 SpinLockGuard g(w->lock);
                 w->stats.reallocCount++;
 
-                ENGINE_ASSERT(oldSize != 0 && "Tracking realloc free requires oldSize when ptr != nullptr");
-                ENGINE_ASSERT(w->liveInit);
+                CORE_ASSERT(oldSize != 0 && "Tracking realloc free requires oldSize when ptr != nullptr");
+                CORE_ASSERT(w->liveInit);
 
                 TrackingRecord* rec = w->live.find(ptr);
-                ENGINE_ASSERT(rec && "Realloc-free of pointer not tracked by this allocator");
-                ENGINE_ASSERT(rec->size == oldSize && "Realloc-free oldSize mismatch vs tracked size");
+                CORE_ASSERT(rec && "Realloc-free of pointer not tracked by this allocator");
+                CORE_ASSERT(rec->size == oldSize && "Realloc-free oldSize mismatch vs tracked size");
 
                 const AllocTag tag = rec->tag;
                 w->byTag[TagIndex(tag)].reallocCount++;
 
-                ENGINE_ASSERT(w->stats.liveBytes >= oldSize);
+                CORE_ASSERT(w->stats.liveBytes >= oldSize);
                 w->stats.liveBytes -= oldSize;
 
                 TaggedStats& ts = w->byTag[TagIndex(tag)];
-                ENGINE_ASSERT(ts.liveBytes >= oldSize);
+                CORE_ASSERT(ts.liveBytes >= oldSize);
                 ts.liveBytes -= oldSize;
 
-                ENGINE_ASSERT(w->live.erase(ptr));
+                CORE_ASSERT(w->live.erase(ptr));
             }
 
             Free(&w->backing, ptr, oldSize, align);
@@ -223,12 +223,12 @@ namespace ENGINE {
             SpinLockGuard g(w->lock);
             w->stats.reallocCount++;
 
-            ENGINE_ASSERT(oldSize != 0 && "Tracking realloc requires oldSize when ptr != nullptr");
-            ENGINE_ASSERT(w->liveInit);
+            CORE_ASSERT(oldSize != 0 && "Tracking realloc requires oldSize when ptr != nullptr");
+            CORE_ASSERT(w->liveInit);
 
             TrackingRecord* rec = w->live.find(ptr);
-            ENGINE_ASSERT(rec && "Realloc of pointer not tracked by this allocator");
-            ENGINE_ASSERT(rec->size == oldSize && "Realloc oldSize mismatch vs tracked size");
+            CORE_ASSERT(rec && "Realloc of pointer not tracked by this allocator");
+            CORE_ASSERT(rec->size == oldSize && "Realloc oldSize mismatch vs tracked size");
 
             tag = rec->tag;
             w->byTag[TagIndex(tag)].reallocCount++;
@@ -247,7 +247,7 @@ namespace ENGINE {
                     w->stats.peakBytes = w->stats.liveBytes;
             }
             else {
-                ENGINE_ASSERT(w->stats.liveBytes >= (oldSize - newSize));
+                CORE_ASSERT(w->stats.liveBytes >= (oldSize - newSize));
                 w->stats.liveBytes -= (oldSize - newSize);
             }
 
@@ -259,12 +259,12 @@ namespace ENGINE {
                     ts.peakBytes = ts.liveBytes;
             }
             else {
-                ENGINE_ASSERT(ts.liveBytes >= (oldSize - newSize));
+                CORE_ASSERT(ts.liveBytes >= (oldSize - newSize));
                 ts.liveBytes -= (oldSize - newSize);
             }
 
             // Update live map (ptr may change)
-            ENGINE_ASSERT(w->live.erase(ptr));
+            CORE_ASSERT(w->live.erase(ptr));
 
             TrackingRecord rec{};
             rec.size = newSize;
@@ -281,7 +281,7 @@ namespace ENGINE {
     // ------------------------------------------------------------
 
     void TrackingWrapperInit(TrackingWrapper& w, Allocator* backing, const char* name) {
-        ENGINE_ASSERT(backing && backing->alloc && backing->free && backing->realloc);
+        CORE_ASSERT(backing && backing->alloc && backing->free && backing->realloc);
 
         // If re-initializing, clean up previous bookkeeping table first.
         if(w.liveInit) {
@@ -305,7 +305,7 @@ namespace ENGINE {
 
         // bookkeeping map uses BACKING allocator, never tracked API
         w.liveInit = w.live.init(&w.backing, 1024);
-        ENGINE_ASSERT(w.liveInit);
+        CORE_ASSERT(w.liveInit);
     }
 
     void TrackingWrapperShutdown(TrackingWrapper& w) {
@@ -329,13 +329,13 @@ namespace ENGINE {
         const auto& st = w.stats;
         if(st.liveBytes == 0) return;
 
-        ENGINE_LOG_WARN("TrackingWrapperDumpLive(%s): liveBytes=%llu liveAllocs=%llu",
+        CORE_LOG_WARN("TrackingWrapperDumpLive(%s): liveBytes=%llu liveAllocs=%llu",
             w.name ? w.name : "Tracked",
             (unsigned long long)st.liveBytes,
             (unsigned long long)w.live.size());
 
         w.live.for_each([](void* key, TrackingRecord value) {
-            ENGINE_LOG_WARN("  live ptr=%p size=%llu tag=%s tid=%u",
+            CORE_LOG_WARN("  live ptr=%p size=%llu tag=%s tid=%u",
                 key,
                 (unsigned long long)value.size,
                 TagName(value.tag),
@@ -344,14 +344,14 @@ namespace ENGINE {
     }
 
     void TrackingWrapperDumpByTag(const TrackingWrapper& w) {
-        ENGINE_LOG_INFO("TrackingWrapperDumpByTag(%s):", w.name ? w.name : "Tracked");
+        CORE_LOG_INFO("TrackingWrapperDumpByTag(%s):", w.name ? w.name : "Tracked");
         for(u32 i = 0; i < (u32)AllocTag::Count; ++i) {
             const AllocTag tag = (AllocTag)i;
             const TaggedStats& ts = w.byTag[i];
             if(ts.allocCount == 0 && ts.freeCount == 0 && ts.reallocCount == 0 && ts.liveBytes == 0 && ts.peakBytes == 0)
                 continue;
 
-            ENGINE_LOG_INFO("  [%s] live=%llu peak=%llu allocs=%llu frees=%llu reallocs=%llu",
+            CORE_LOG_INFO("  [%s] live=%llu peak=%llu allocs=%llu frees=%llu reallocs=%llu",
                 TagName(tag),
                 (unsigned long long)ts.liveBytes,
                 (unsigned long long)ts.peakBytes,
@@ -399,13 +399,13 @@ namespace ENGINE {
             });
         }
 
-        ENGINE_LOG_INFO("TrackingWrapperDumpLiveTopN(%s): top %u of %llu live allocs",
+        CORE_LOG_INFO("TrackingWrapperDumpLiveTopN(%s): top %u of %llu live allocs",
             w.name ? w.name : "Tracked",
             (unsigned)topN,
             (unsigned long long)w.live.size());
 
         for(u32 i = 0; i < count; ++i) {
-            ENGINE_LOG_INFO("  #%u ptr=%p size=%llu tag=%s tid=%u",
+            CORE_LOG_INFO("  #%u ptr=%p size=%llu tag=%s tid=%u",
                 (unsigned)(i + 1),
                 top[i].ptr,
                 (unsigned long long)top[i].rec.size,

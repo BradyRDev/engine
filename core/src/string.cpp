@@ -1,6 +1,6 @@
 #include <core/string.h>
 
-namespace ENGINE {
+namespace Core {
 
     static void MemCopy(char* dst, const char* src, u64 n) {
         for(u64 i = 0; i < n; ++i)
@@ -27,12 +27,12 @@ namespace ENGINE {
 
         if(this->m_data && this->m_alloc->realloc) {
             void* p = Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(char));
-            ENGINE_ASSERT(p && "String realloc failed");
+            CORE_ASSERT(p && "String realloc failed");
             this->m_data = static_cast<char*>(p);
         }
         else {
             char* nbuf = static_cast<char*>(Alloc(this->m_alloc, newBytes, alignof(char)));
-            ENGINE_ASSERT(nbuf && "String alloc failed");
+            CORE_ASSERT(nbuf && "String alloc failed");
 
             if(this->m_data && this->m_size)
                 MemCopy(nbuf, this->m_data, this->m_size);

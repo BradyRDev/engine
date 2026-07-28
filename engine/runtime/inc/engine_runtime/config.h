@@ -7,11 +7,11 @@ namespace ENGINE {
 
     struct RuntimeConfig {
         // Clamp big dt spikes (debugger pause, alt-tab, resize stalls)
-        f64 maxDeltaSeconds = 0.25;
+        Core::f64 maxDeltaSeconds = 0.25;
 
         // Optional throttle (temporary frame limiter)
         bool enableThrottle = true;
-        u32 throttleMs = 1;
+        Core::u32 throttleMs = 1;
     };
 
 }

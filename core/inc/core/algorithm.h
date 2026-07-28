@@ -1,9 +1,9 @@
-#ifndef ENGINE_ALGORITHM_H_
-#define ENGINE_ALGORITHM_H_
+#ifndef CORE_ALGORITHM_H_
+#define CORE_ALGORITHM_H_
 
 #include <core/types.h>
 
-namespace ENGINE {
+namespace Core {
 
     //-----------------------------------------------------------------------------
     // Helpers

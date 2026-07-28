@@ -1,9 +1,9 @@
-#ifndef ENGINE_MATH_H_
-#define ENGINE_MATH_H_
+#ifndef CORE_MATH_H_
+#define CORE_MATH_H_
 
 #include <core/math_types.h>
 
-namespace ENGINE {
+namespace Core {
 
     // -------------------------------------------------------------------------
     // Engine math convention:

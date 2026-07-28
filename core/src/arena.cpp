@@ -5,7 +5,7 @@
 #include <core/bit_util.h>
 #include <cstring>
 
-namespace ENGINE {
+namespace Core {
 
     static constexpr u64 kArenaBaseAlign = 64;
 
@@ -45,7 +45,7 @@ namespace ENGINE {
     }
 
     void ArenaRewind(Arena& a, ArenaMark m) {
-        ENGINE_ASSERT(m.head <= a.head);
+        CORE_ASSERT(m.head <= a.head);
 #if !defined(NDEBUG)
         DebugFill(a, m.head, a.head, 0xDD);
 #endif
@@ -60,13 +60,13 @@ namespace ENGINE {
     u64 ArenaPeak(const Arena& a) { return a.peak; }
 
     void* ArenaAlloc(Arena& a, u64 size, u64 align) {
-        ENGINE_ASSERT(a.base != nullptr);
-        ENGINE_ASSERT(IsPow2(align));
+        CORE_ASSERT(a.base != nullptr);
+        CORE_ASSERT(IsPow2(align));
 
         const u64 aligned = AlignUp(a.head, align);
         const u64 newHead = aligned + size;
         if(newHead > a.capacity) {
-            ENGINE_ASSERT(false && "Arena out of memory");
+            CORE_ASSERT(false && "Arena out of memory");
             return nullptr;
         }
 

@@ -1,12 +1,12 @@
-#ifndef ENGINE_BIT_UTIL_H_
-#define ENGINE_BIT_UTIL_H_
+#ifndef CORE_BIT_UTIL_H_
+#define CORE_BIT_UTIL_H_
 
 #include <core/types.h>
 
 /// @file bit_util.h
 /// @ingroup module_engine_core
 /// Bit/packing/alignment utility helpers.
-namespace ENGINE {
+namespace Core {
 
     /// Return true if `x` is a power of two.
     constexpr bool IsPow2(u64 x) { return x && ((x & (x - 1)) == 0); }

@@ -13,7 +13,7 @@ namespace ENGINE {
 
     struct AssetLoadContext {
         AssetManager* manager;
-        Allocator* alloc;
+        Core::Allocator* alloc;
     };
 
     struct AssetType {
@@ -21,14 +21,14 @@ namespace ENGINE {
         const char* name;
 
         bool (*Load)(
-            const StringView& id,
+            const Core::StringView& id,
             AssetLoadContext& ctx,
             void** outData,
-            String& outError,
-            Array<AssetHandle>& outDependencies
+            Core::String& outError,
+            Core::Array<AssetHandle>& outDependencies
             );
 
-        void (*Unload)(void* data, Allocator* alloc);
+        void (*Unload)(void* data, Core::Allocator* alloc);
     };
 
 }

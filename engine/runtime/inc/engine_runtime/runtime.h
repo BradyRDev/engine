@@ -14,28 +14,28 @@ namespace ENGINE {
 
     struct RuntimeDesc {
         const wchar_t* title = L"Engine";
-        i32 width = 1280;
-        i32 height = 720;
+        Core::i32 width = 1280;
+        Core::i32 height = 720;
         bool resizable = true;
 
         RuntimeConfig config{};
         JobSystemConfig jobs{};
 
         struct MemoryConfig {
-            u64 initCallbackReserve = 8;
-            u64 shutdownCallbackReserve = 8;
-            u64 preTickReserve = 16;
-            u64 tickReserve = 16;
-            u64 postTickReserve = 16;
-            u64 frameArenaSize = 0; // 0 = disabled
+            Core::u64 initCallbackReserve = 8;
+            Core::u64 shutdownCallbackReserve = 8;
+            Core::u64 preTickReserve = 16;
+            Core::u64 tickReserve = 16;
+            Core::u64 postTickReserve = 16;
+            Core::u64 frameArenaSize = 0; // 0 = disabled
         } memory{};
     };
 
     using InitFunc = bool(*)(void* user);
-    using TickFunc = void(*)(void* user, f64 dt);
+    using TickFunc = void(*)(void* user, Core::f64 dt);
     using ShutdownFunc = void(*)(void* user);
 
-    enum class UpdatePhase : u8 {
+    enum class UpdatePhase : Core::u8 {
         PreTick = 0,    // input, OS integration, polling
         Tick = 1,       // world update, animation, physics
         PostTick = 2,   // render submit, present, debug UI
@@ -56,21 +56,21 @@ namespace ENGINE {
         void addTick(TickFunc fn, void* user = nullptr) { addUpdate(UpdatePhase::Tick, fn, user); }
         void addPostTick(TickFunc fn, void* user = nullptr) { addUpdate(UpdatePhase::PostTick, fn, user); }
 
-        void requestQuit(i32 exitCode = 0);
+        void requestQuit(Core::i32 exitCode = 0);
         bool quitRequested() const { return this->m_quitRequested; }
-        i32  quitCode() const { return this->m_quitCode; }
+        Core::i32  quitCode() const { return this->m_quitCode; }
 
         int run(void* nativeInstance);
 
         PLATFORM::Window* getWindow() { return this->m_window; }
-        Clock& getClock() { return this->m_clock; }
+        Core::Clock& getClock() { return this->m_clock; }
 
-        Allocator* allocator() { return this->m_alloc; }
-        Allocator* frameAllocator() { return this->m_frameAllocEnabled ? &this->m_frameAlloc : this->m_alloc; }
+        Core::Allocator* allocator() { return this->m_alloc; }
+        Core::Allocator* frameAllocator() { return this->m_frameAllocEnabled ? &this->m_frameAlloc : this->m_alloc; }
         bool hasFrameArena() const { return this->m_frameAllocEnabled; }
 
-        u64 frameArenaUsed() const { return this->m_frameAllocEnabled ? ArenaUsed(this->m_frameArena) : 0; }
-        u64 frameArenaCapacity() const { return this->m_frameAllocEnabled ? ArenaCapacity(this->m_frameArena) : 0; }
+        Core::u64 frameArenaUsed() const { return this->m_frameAllocEnabled ? Core::ArenaUsed(this->m_frameArena) : 0; }
+        Core::u64 frameArenaCapacity() const { return this->m_frameAllocEnabled ? Core::ArenaCapacity(this->m_frameArena) : 0; }
 
     private:
         struct InitCB { InitFunc fn; void* user; };
@@ -81,22 +81,22 @@ namespace ENGINE {
 
         RuntimeDesc m_desc{};
         PLATFORM::Window* m_window = nullptr;
-        Clock m_clock{};
+        Core::Clock m_clock{};
 
         bool m_quitRequested = false;
-        i32  m_quitCode = 0;
+        Core::i32  m_quitCode = 0;
 
-        Allocator* m_alloc = nullptr;
+        Core::Allocator* m_alloc = nullptr;
         bool m_frameAllocEnabled = false;
-        Arena m_frameArena{};
-        Allocator m_frameAlloc{};
+        Core::Arena m_frameArena{};
+        Core::Allocator m_frameAlloc{};
 
-        ENGINE::Array<InitCB> m_inits;
-        ENGINE::Array<ShutCB> m_shutdowns;
+        Core::Array<InitCB> m_inits;
+        Core::Array<ShutCB> m_shutdowns;
 
-        ENGINE::Array<TickCB> m_preTicks;
-        ENGINE::Array<TickCB> m_ticks;
-        ENGINE::Array<TickCB> m_postTicks;
+        Core::Array<TickCB> m_preTicks;
+        Core::Array<TickCB> m_ticks;
+        Core::Array<TickCB> m_postTicks;
     };
 
 }

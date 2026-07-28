@@ -1,8 +1,7 @@
-#ifndef ENGINE_THREAD_UTIL_H_
-#define ENGINE_THREAD_UTIL_H_
+#ifndef CORE_THREAD_UTIL_H_
+#define CORE_THREAD_UTIL_H_
 
 #include <core/types.h>
-
 #include <atomic>
 
 #if defined(_MSC_VER)
@@ -16,7 +15,7 @@
 /// Notes:
 /// - This header intentionally avoids OS-specific includes (Win32/pthreads).
 /// - Higher-level primitives (threads, semaphores, condition vars) should live in platform/job_system.
-namespace ENGINE {
+namespace Core {
 
     /// Assumed cache line size for alignment/padding.
     /// 64 bytes is standard on modern x86/x64 CPUs.

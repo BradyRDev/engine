@@ -15,23 +15,23 @@ namespace ENGINE {
         PLATFORM::DEBUG_CON::EnableDebugConsole();
 #endif
 
-        ENGINE::Allocator* heap = ENGINE::GetHeapAllocator();
+        Core::Allocator* heap = Core::GetHeapAllocator();
 #if !defined(NDEBUG)
-        ENGINE::TrackingSetThreadTag(ENGINE::AllocTag::Runtime);
+        Core::TrackingSetThreadTag(Core::AllocTag::Runtime);
 #endif
-        ENGINE::MemoryInit(heap);
+        Core::MemoryInit(heap);
 
-        LOG::Init();
+        Core::Log::Init();
         int code = e_Main(nativeInstance);
 
 #if !defined(NDEBUG)
-        if(const ENGINE::TrackingStats* st = ENGINE::MemoryGetTrackingStats()) {
+        if(const Core::TrackingStats* st = Core::MemoryGetTrackingStats()) {
 
             if(st->liveBytes != 0) {
-                ENGINE::MemoryDumpTrackingLive();
+                Core::MemoryDumpTrackingLive();
             }
 
-            ENGINE_LOG_INFO("Heap stats: live=%llu peak=%llu allocs=%llu frees=%llu reallocs=%llu",
+            CORE_LOG_INFO("Heap stats: live=%llu peak=%llu allocs=%llu frees=%llu reallocs=%llu",
                 (unsigned long long)st->liveBytes,
                 (unsigned long long)st->peakBytes,
                 (unsigned long long)st->allocCount,
@@ -39,15 +39,15 @@ namespace ENGINE {
                 (unsigned long long)st->reallocCount);
         }
 
-        if(const ENGINE::TrackingWrapper* tw = ENGINE::MemoryGetTrackingWrapper()) {
-            ENGINE::TrackingWrapperDumpByTag(*tw);
-            ENGINE::TrackingWrapperDumpLiveTopN(*tw, 16);
+        if(const Core::TrackingWrapper* tw = Core::MemoryGetTrackingWrapper()) {
+            Core::TrackingWrapperDumpByTag(*tw);
+            Core::TrackingWrapperDumpLiveTopN(*tw, 16);
         }
 #endif
 
         
-        ENGINE::MemoryShutdown();
-        LOG::Shutdown();
+        Core::MemoryShutdown();
+        Core::Log::Shutdown();
         return code;
     }
 

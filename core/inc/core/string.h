@@ -1,5 +1,5 @@
-#ifndef ENGINE_STRING_H_
-#define ENGINE_STRING_H_
+#ifndef CORE_STRING_H_
+#define CORE_STRING_H_
 
 #include <core/types.h>
 #include <core/memory.h>
@@ -21,7 +21,7 @@
 ///
 /// @note `capacity()` is the usable character capacity **excluding** space for the null terminator.
 /// The allocated buffer typically has room for `capacity() + 1` characters.
-namespace ENGINE {
+namespace Core {
 
     /// Owning, null-terminated dynamic string.
     ///
@@ -179,7 +179,6 @@ namespace ENGINE {
         void ensure_capacity(u64 needSize);
         void move_from(String& o);
     };
-
-} // namespace ENGINE
+}
 
 #endif

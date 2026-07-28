@@ -1,5 +1,5 @@
-#ifndef ENGINE_ARRAY_H_
-#define ENGINE_ARRAY_H_
+#ifndef CORE_ARRAY_H_
+#define CORE_ARRAY_H_
 
 #include <core/types.h>
 #include <core/memory.h>
@@ -30,7 +30,7 @@
 /// - Operations that do not reallocate preserve pointers/references/iterators.
 ///
 /// **Failure model:** Allocation failures trigger assertions in Debug builds.
-namespace ENGINE {
+namespace Core {
 
     /// Dynamic contiguous array of elements of type `T`.
     ///
@@ -91,7 +91,7 @@ namespace ENGINE {
         /// @warning Changing allocators for a non-empty array would require re-homing storage.
         void setAllocator(Allocator* alloc) {
             // Only safe to change allocator when empty (or you implement re-home).
-            ENGINE_ASSERT(m_size == 0 && "setAllocator only allowed when Array is empty");
+            CORE_ASSERT(m_size == 0 && "setAllocator only allowed when Array is empty");
             this->m_alloc = alloc;
         }
 
@@ -117,13 +117,13 @@ namespace ENGINE {
         ///
         /// **Debug:** Asserts `i < size()`.
         T& operator[](u64 i) {
-            ENGINE_ASSERT(i < this->m_size);
+            CORE_ASSERT(i < this->m_size);
             return this->m_data[i];
         }
 
         /// Element access with bounds check in Debug builds (const).
         const T& operator[](u64 i) const {
-            ENGINE_ASSERT(i < this->m_size);
+            CORE_ASSERT(i < this->m_size);
             return this->m_data[i];
         }
 
@@ -225,7 +225,7 @@ namespace ENGINE {
         ///
         /// **Debug:** Asserts `size() > 0`.
         void pop_back() {
-            ENGINE_ASSERT(this->m_size > 0);
+            CORE_ASSERT(this->m_size > 0);
             this->m_data[this->m_size - 1].~T();
             --this->m_size;
         }
@@ -280,8 +280,8 @@ namespace ENGINE {
             this->destroy_range(0, m_size);
 
             // Free the whole buffer
-            ENGINE_ASSERT(m_alloc && "Array has data but no allocator");
-            ENGINE::Free(m_alloc, m_data, sizeof(T) * m_capacity, alignof(T));
+            CORE_ASSERT(m_alloc && "Array has data but no allocator");
+            Core::Free(m_alloc, m_data, sizeof(T) * m_capacity, alignof(T));
 
             this->m_data = nullptr;
             this->m_size = 0;
@@ -307,7 +307,7 @@ namespace ENGINE {
         ///
         /// **Errors:** Allocation failures assert in Debug builds.
         void grow_to(u64 newCap) {
-            ENGINE_ASSERT(newCap > this->m_capacity);
+            CORE_ASSERT(newCap > this->m_capacity);
             if(!m_alloc)
                 this->m_alloc = GetDefaultAllocator();
 
@@ -318,13 +318,13 @@ namespace ENGINE {
                 void* newMem = nullptr;
 
                 if(m_alloc->realloc) {
-                    newMem = ENGINE::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(T));
+                    newMem = Core::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(T));
                 }
 
                 if(!newMem) {
-                    newMem = ENGINE::Alloc(this->m_alloc, newBytes, alignof(T));
+                    newMem = Core::Alloc(this->m_alloc, newBytes, alignof(T));
                     if(!newMem) {
-                        ENGINE_LOG_ERROR(
+                        CORE_LOG_ERROR(
                             "Array::grow_to FAILED (trivial): newCap=%llu oldCap=%llu size=%llu oldBytes=%llu newBytes=%llu alloc=%s (%p)",
                             (unsigned long long)newCap,
                             (unsigned long long)this->m_capacity,
@@ -334,13 +334,13 @@ namespace ENGINE {
                             this->m_alloc ? this->m_alloc->name : "NULL_ALLOC",
                             (void*)this->m_alloc
                         );
-                        ENGINE_ASSERT(false && "Array allocation failed");
+                        CORE_ASSERT(false && "Array allocation failed");
                         return;
                     }
 
                     if(m_data && oldBytes) {
                         std::memcpy(newMem, this->m_data, sizeof(T) * this->m_size);
-                        ENGINE::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
+                        Core::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
                     }
                 }
 
@@ -351,7 +351,7 @@ namespace ENGINE {
             else {
                 T* newData = static_cast<T*>(Alloc(this->m_alloc, newBytes, alignof(T)));
                 if(!newData) {
-                    ENGINE_LOG_ERROR(
+                    CORE_LOG_ERROR(
                         "Array::grow_to FAILED (non-trivial): newCap=%llu oldCap=%llu size=%llu oldBytes=%llu newBytes=%llu alloc=%s (%p)",
                         (unsigned long long)newCap,
                         (unsigned long long)this->m_capacity,
@@ -361,7 +361,7 @@ namespace ENGINE {
                         this->m_alloc ? this->m_alloc->name : "NULL_ALLOC",
                         (void*)this->m_alloc
                     );
-                    ENGINE_ASSERT(false && "Array allocation failed");
+                    CORE_ASSERT(false && "Array allocation failed");
                     return;
                 }
 

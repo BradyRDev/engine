@@ -1,5 +1,5 @@
-#ifndef ENGINE_SPAN_H_
-#define ENGINE_SPAN_H_
+#ifndef CORE_SPAN_H_
+#define CORE_SPAN_H_
 
 #include <core/types.h>
 #include <core/assert.h>
@@ -20,7 +20,7 @@
 /// - Passing array data without copying
 /// - Read-only or mutable views into container storage
 /// - API boundaries that should not imply ownership
-namespace ENGINE {
+namespace Core {
 
     /// Non-owning view over a contiguous range of elements.
     ///
@@ -56,13 +56,13 @@ namespace ENGINE {
         ///
         /// **Debug:** Asserts `i < size()`.
         T& operator[](u64 i) {
-            ENGINE_ASSERT(i < len);
+            CORE_ASSERT(i < len);
             return ptr[i];
         }
 
         /// Element access with bounds check in Debug builds (const).
         const T& operator[](u64 i) const {
-            ENGINE_ASSERT(i < len);
+            CORE_ASSERT(i < len);
             return ptr[i];
         }
 
@@ -99,6 +99,6 @@ namespace ENGINE {
     template<typename T>
     Span<const T> MakeSpan(const T* p, u64 n) { return Span<const T>{ p, n }; }
 
-} // namespace ENGINE
+}
 
 #endif

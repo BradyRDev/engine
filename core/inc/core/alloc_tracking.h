@@ -1,12 +1,12 @@
-#ifndef ENGINE_ALLOC_TRACKING_H_
-#define ENGINE_ALLOC_TRACKING_H_
+#ifndef CORE_ALLOC_TRACKING_H_
+#define CORE_ALLOC_TRACKING_H_
 
 #include <core/types.h>
 #include <core/memory.h>
 #include <core/hash_map.h>
 #include <core/thread_util.h>
 
-namespace ENGINE {
+namespace Core {
 
 #if !defined(NDEBUG)
 

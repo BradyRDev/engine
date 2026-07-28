@@ -1,9 +1,9 @@
-#ifndef ENGINE_ERROR_H_
-#define ENGINE_ERROR_H_
+#ifndef CORE_ERROR_H_
+#define CORE_ERROR_H_
 
 #include <core/types.h>
 
-namespace ENGINE {
+namespace Core {
 
     // Facilities are "subsystems" that own a code space.
     // Keep these stable; changing them breaks compatibility with logs/telemetry.
@@ -87,13 +87,13 @@ namespace ENGINE {
 
 }
 
-#define ENGINE_SUCCEEDED(e) (::ENGINE::Error_Ok(e))
-#define ENGINE_FAILED(e)    (::ENGINE::Error_Fail(e))
+#define CORE_SUCCEEDED(e) (::Core::Error_Ok(e))
+#define CORE_FAILED(e)    (::Core::Error_Fail(e))
 
-#define ENGINE_RETURN_IF_FAILED(expr) \
+#define CORE_RETURN_IF_FAILED(expr) \
     do { \
-        const ::ENGINE::Error _e = (expr); \
-        if(::ENGINE::Error_Fail(_e)) return _e; \
+        const ::Core::Error _e = (expr); \
+        if(::Core::Error_Fail(_e)) return _e; \
     } while(0)
 
 #endif

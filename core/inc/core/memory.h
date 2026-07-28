@@ -1,5 +1,5 @@
-#ifndef ENGINE_MEMORY_H_
-#define ENGINE_MEMORY_H_
+#ifndef CORE_MEMORY_H_
+#define CORE_MEMORY_H_
 
 #include <core/types.h>
 
@@ -16,7 +16,7 @@
 /// **Thread-safety:** The allocator interface itself is thread-agnostic.
 /// Individual allocator implementations may or may not be thread-safe; callers must follow
 /// the thread-safety rules documented by the specific allocator instance they use.
-namespace ENGINE {
+namespace Core {
 
 	struct Allocator;
 
