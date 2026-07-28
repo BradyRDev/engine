@@ -140,11 +140,33 @@ namespace WM {
         std::printf("Version:          %s\n", FontMaxpVersion_ToString(maxpTable.parsedVersion));
         std::printf("GlyphCount:       %u\n", maxpTable.numGlyphs);
 
-        std::printf("\nLOCA Validation\n");
+        std::printf("\nLOCA Table\n");
         std::printf("Entries:          %llu\n", static_cast<unsigned long long>(locaEntryCount));
         std::printf("EntrySize:        %llu bytes\n", static_cast<unsigned long long>(locaEntrySize));
         std::printf("ExpectedSize:     %llu bytes\n", static_cast<unsigned long long>(expectedLocaSize));
         std::printf("ActualSize:       %u bytes\n", parseResult.locaRecord.length);
+
+        std::printf("ParsedOffsets:    %llu\n", static_cast<unsigned long long>(parseResult.loca.offsets.size()));
+        std::printf("\nFirst Glyph Offsets\n");
+
+        const uint32_t count = parseResult.loca.offsets.size() < 16 ? static_cast<uint32_t>(parseResult.loca.offsets.size()) : 16u;
+
+        for(uint32_t i = 0; i < count; ++i) {
+            std::printf("[%4u] %8u\n", i, parseResult.loca.offsets[i]);
+        }
+
+        std::printf("\nFirst Glyph Ranges\n");
+
+        const uint32_t glyphCount = maxpTable.numGlyphs < 16 ? maxpTable.numGlyphs : 16u;
+
+        for(uint32_t i = 0; i < glyphCount; ++i) {
+            uint32_t offset = 0;
+            uint32_t length = 0;
+
+            if(FontLocaTable_GetGlyphRange(parseResult.loca, i, &offset, &length)) {
+                std::printf("Glyph %4u  Offset=%8u  Length=%6u\n", i, offset, length);
+            }
+        }
 
         std::printf("\nValidation succeeded.\n");
         FontFile_Free(&fontFile);

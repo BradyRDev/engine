@@ -254,8 +254,8 @@ namespace ENGINE {
             e.lastError.release();
         }
 
-        m_entries.release();
-        m_freeList.release();
+        m_entries.reset();
+        m_freeList.reset();
         m_hashToHead.release();
 
         if(m_loadCounter) {

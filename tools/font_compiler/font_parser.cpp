@@ -102,8 +102,6 @@ namespace WM {
             return false;
         }
 
-        *outResult = {};
-
         FontParseResult result = {};
         const uint8_t* data = file.data;
 
@@ -184,20 +182,21 @@ namespace WM {
             return false;
         }
 
-        const uint64_t locaEntryCount = uint64_t(result.maxp.numGlyphs) + 1ull;
-        const uint64_t locaEntrySize = result.head.indexToLocFormat == 0 ? 2ull : 4ull;
-        const uint64_t expectedLocaSize = locaEntryCount * locaEntrySize;
-
-        if(result.locaRecord.length < expectedLocaSize) {
-            std::printf(
-                "Font parser error: 'loca' table is too small. Expected at least %llu bytes, found %u.\n",
-                static_cast<unsigned long long>(expectedLocaSize),
-                result.locaRecord.length);
+        if(!FontLocaTable_Parse(
+            file.data,
+            file.size,
+            result.locaRecord,
+            result.glyfRecord,
+            result.head.indexToLocFormat,
+            result.maxp.numGlyphs,
+            Memory::GetDefaultAllocator(),
+            &result.loca)) {
+            std::printf("Font parser error: failed to parse the 'loca' table.\n");
 
             return false;
         }
 
-        *outResult = result;
+        *outResult = std::move(result);
         return true;
     }
 

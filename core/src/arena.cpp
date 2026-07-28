@@ -1,7 +1,6 @@
 #include <core/arena.h>
 #include <core/assert.h>
 #include <core/memory.h>
-#include <core/heap_allocator.h>
 #include <core/bit_util.h>
 #include <cstring>
 
@@ -14,7 +13,7 @@ namespace Memory {
             return false;
 
         if(!backing) 
-            backing = GetHeapAllocator();
+            backing = GetDefaultAllocator();
         a.backing = backing;
         a.capacity = capacityBytes;
         a.head = 0;

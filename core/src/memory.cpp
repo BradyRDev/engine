@@ -2,12 +2,13 @@
 #include <core/assert.h>
 #include <core/bit_util.h>
 #include <core/alloc_tracking.h>
+#include <core/heap_allocator.h>
 
 namespace Memory {
 
     // --- Default allocator (engine-wide) ---
 
-    static Allocator* g_default = nullptr;
+    static Allocator* g_configuredDefault = nullptr;
 
 #if !defined(NDEBUG)
     static TrackingWrapper g_tracked{};
@@ -30,6 +31,7 @@ namespace Memory {
 
     void MemoryShutdown() {
         // If you ever add global memory diagnostics/shutdown checks, do it here.
+        g_configuredDefault = nullptr;
 
 #if !defined(NDEBUG)
         // No explicit shutdown required for TrackingWrapper — it just forwards.
@@ -61,13 +63,15 @@ namespace Memory {
 #endif
 
     Allocator* GetDefaultAllocator() {
-        CORE_ASSERT(g_default && "Default allocator not set. Call SetDefaultAllocator() during engine startup.");
-        return g_default;
+        if(g_configuredDefault)
+            return g_configuredDefault;
+
+        return GetHeapAllocator();
     }
 
     void SetDefaultAllocator(Allocator* a) {
-        CORE_ASSERT(a && a->alloc && a->free && a->realloc);
-        g_default = a;
+        CORE_ASSERT(a && a->alloc && a->free);
+        g_configuredDefault = a;
     }
 
     void* Alloc(Allocator* a, u64 size, u64 align) {

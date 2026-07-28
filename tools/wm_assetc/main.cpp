@@ -1,9 +1,12 @@
 #include "../font_compiler/font_compiler.h"
+#include <core/memory.h>
+#include <core/heap_allocator.h>
 
 #include <cstdio>
 #include <cstring>
 
 int main(int argc, char** argv) {
+
     if(argc < 4) {
         std::printf("War Machine Asset Compiler\n");
         std::printf("Usage:\n");

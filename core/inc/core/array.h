@@ -242,7 +242,7 @@ namespace Container {
             this->grow_to(this->m_size);
         }
 
-        void release() { this->destroy_and_free(); }
+        void reset() { this->destroy_and_free(); }
 
     private:
         Memory::Allocator* m_alloc = nullptr;

@@ -650,7 +650,7 @@ namespace ENGINE {
         g_jobs.workerCount = 0;
 
         (void)Jobs_PumpMain(0);
-        g_jobs.mainQueue.release();
+        g_jobs.mainQueue.reset();
 
         MPMCQueue_Shutdown(g_jobs.inject);
 

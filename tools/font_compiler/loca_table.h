@@ -9,10 +9,29 @@
 namespace WM {
 
 	struct FontLocaTable {
-		Core::Array<uint32_t> offsets;
+		// Normalized byte offsets relative to the beginning of the glyf table.
+		//
+		// Entry i is the beginning of glyph i.
+		// Entry i + 1 is the end of glyph i.
+		Container::Array<u32> offsets;
 	};
 
-	bool FontLocalTable_Parse();
+	bool FontLocaTable_Parse(
+		const u8* fileData, 
+		u64 fileSize, 
+		const FontTableRecord& locaRecord,
+		const FontTableRecord& glyfRecord,
+		u16 indexToLoc, 
+		u16 numGlyphs, 
+		Memory::Allocator* allocator, 
+		FontLocaTable* outTable);
+
+	bool FontLocaTable_GetGlyphRange(
+		const FontLocaTable& table,
+		u32 glyphIndex,
+		u32* outOffset,
+		u32* outLength
+	);
 }
 
 #endif

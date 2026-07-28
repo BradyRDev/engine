@@ -5,6 +5,7 @@
 #include "font_types.h"
 #include "head_table.h"
 #include "maxp_table.h"
+#include "loca_table.h"
 
 #include <cstdint>
 
@@ -19,13 +20,14 @@ namespace WM {
 
         FontHeadTable head = {};
         FontMaxpTable maxp = {};
+        FontLocaTable loca = {};
 
         FontTableRecord headRecord = {};
         FontTableRecord maxpRecord = {};
+        FontTableRecord locaRecord = {};
         FontTableRecord cmapRecord = {};
         FontTableRecord hheaRecord = {};
         FontTableRecord hmtxRecord = {};
-        FontTableRecord locaRecord = {};
         FontTableRecord glyfRecord = {};
     };
 
