@@ -3,7 +3,7 @@ add_library(engine_job_system STATIC)
 
 target_sources(engine_job_system
   PRIVATE
-  "src/win32/jobs_win32.cpp"
+  "src/windows/jobs_win32.cpp"
   "src/lockfree/vyukov_mpmc_queue.h"
   "src/lockfree/chase_lev_deque.h"
   

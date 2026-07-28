@@ -5,18 +5,18 @@
 
 namespace ENGINE {
 
-    enum class FillMode : Core::u8 {
+    enum class FillMode : u8 {
         Solid = 0,
         Wireframe
     };
 
-    enum class CullMode : Core::u8 {
+    enum class CullMode : u8 {
         None = 0,
         Front,
         Back
     };
 
-    enum class CompareOp : Core::u8 {
+    enum class CompareOp : u8 {
         Never = 0,
         Less,
         Equal,
@@ -27,7 +27,7 @@ namespace ENGINE {
         Always
     };
 
-    enum class StencilOp : Core::u8 {
+    enum class StencilOp : u8 {
         Keep = 0,
         Zero,
         Replace,
@@ -38,7 +38,7 @@ namespace ENGINE {
         DecrementWrap
     };
 
-    enum class BlendFactor : Core::u8 {
+    enum class BlendFactor : u8 {
         Zero = 0,
         One,
         SrcColor,
@@ -51,7 +51,7 @@ namespace ENGINE {
         InvDstAlpha
     };
 
-    enum class BlendOp : Core::u8 {
+    enum class BlendOp : u8 {
         Add = 0,
         Subtract,
         ReverseSubtract,
@@ -59,7 +59,7 @@ namespace ENGINE {
         Max
     };
 
-    enum class ColorWriteMask : Core::u8 {
+    enum class ColorWriteMask : u8 {
         None = 0,
         Red = 1 << 0,
         Green = 1 << 1,
@@ -77,9 +77,9 @@ namespace ENGINE {
         bool multisampleEnable = false;
         bool antialiasedLineEnable = false;
 
-        Core::i32 depthBias = 0;
-        Core::f32 depthBiasClamp = 0.0f;
-        Core::f32 slopeScaledDepthBias = 0.0f;
+        i32 depthBias = 0;
+        f32 depthBiasClamp = 0.0f;
+        f32 slopeScaledDepthBias = 0.0f;
     };
 
     struct StencilFaceDesc {
@@ -95,8 +95,8 @@ namespace ENGINE {
         CompareOp compareOp = CompareOp::Less;
 
         bool stencilEnable = false;
-        Core::u8 stencilReadMask = 0xFF;
-        Core::u8 stencilWriteMask = 0xFF;
+        u8 stencilReadMask = 0xFF;
+        u8 stencilWriteMask = 0xFF;
 
         StencilFaceDesc frontFace = {};
         StencilFaceDesc backFace = {};
@@ -113,7 +113,7 @@ namespace ENGINE {
         BlendFactor dstAlpha = BlendFactor::Zero;
         BlendOp alphaOp = BlendOp::Add;
 
-        Core::u8 colorWriteMask = static_cast<Core::u8>(ColorWriteMask::All);
+        u8 colorWriteMask = static_cast<u8>(ColorWriteMask::All);
     };
 
     struct BlendStateDesc {
@@ -205,7 +205,7 @@ namespace ENGINE {
         d.renderTarget[0].srcAlpha = BlendFactor::One;
         d.renderTarget[0].dstAlpha = BlendFactor::Zero;
         d.renderTarget[0].alphaOp = BlendOp::Add;
-        d.renderTarget[0].colorWriteMask = static_cast<Core::u8>(ColorWriteMask::All);
+        d.renderTarget[0].colorWriteMask = static_cast<u8>(ColorWriteMask::All);
         return d;
     }
 
@@ -220,7 +220,7 @@ namespace ENGINE {
         d.renderTarget[0].srcAlpha = BlendFactor::One;
         d.renderTarget[0].dstAlpha = BlendFactor::InvSrcAlpha;
         d.renderTarget[0].alphaOp = BlendOp::Add;
-        d.renderTarget[0].colorWriteMask = static_cast<Core::u8>(ColorWriteMask::All);
+        d.renderTarget[0].colorWriteMask = static_cast<u8>(ColorWriteMask::All);
         return d;
     }
 
@@ -235,7 +235,7 @@ namespace ENGINE {
         d.renderTarget[0].srcAlpha = BlendFactor::One;
         d.renderTarget[0].dstAlpha = BlendFactor::One;
         d.renderTarget[0].alphaOp = BlendOp::Add;
-        d.renderTarget[0].colorWriteMask = static_cast<Core::u8>(ColorWriteMask::All);
+        d.renderTarget[0].colorWriteMask = static_cast<u8>(ColorWriteMask::All);
         return d;
     }
 }

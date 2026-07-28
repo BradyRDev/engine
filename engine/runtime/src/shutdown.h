@@ -10,10 +10,10 @@ namespace ENGINE {
 
     struct QuitState {
         bool requested = false;
-        Core::i32 exitCode = 0;
+        i32 exitCode = 0;
     };
 
-    inline void RequestQuit(QuitState& q, Core::i32 code = 0) {
+    inline void RequestQuit(QuitState& q, i32 code = 0) {
         q.requested = true;
         q.exitCode = code;
     }
@@ -28,16 +28,16 @@ namespace ENGINE {
 
         void push(std::function<void()> fn) { this->m_fns.push_back(std::move(fn)); }
 
-        void reserve(Core::u64 n) { this->m_fns.reserve(n); }
+        void reserve(u64 n) { this->m_fns.reserve(n); }
 
         void run() {
-            for(Core::u64 i = m_fns.size(); i-- > 0; ) {
+            for(u64 i = m_fns.size(); i-- > 0; ) {
                 m_fns[i]();
             }
             m_fns.clear();
         }
 
-        Core::u64 size() const { return m_fns.size(); }
+        u64 size() const { return m_fns.size(); }
 
     private:
         Core::Array<std::function<void()>> m_fns;

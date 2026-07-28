@@ -22,19 +22,19 @@
 static void Test_Jobs_SubmitWait_Burst() {
     CORE_LOG_INFO("Test_Jobs_SubmitWait_Burst...");
 
-    constexpr Core::u32 N = 500000;
+    constexpr u32 N = 500000;
 
-    std::atomic<Core::u32> done{ 0 };
+    std::atomic<u32> done{ 0 };
 
     auto fn = [](void* p) {
-        auto* d = (std::atomic<Core::u32>*)p;
+        auto* d = (std::atomic<u32>*)p;
         d->fetch_add(1, std::memory_order_relaxed);
     };
 
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(c);
 
-    for(Core::u32 i = 0; i < N; ++i) {
+    for(u32 i = 0; i < N; ++i) {
         ENGINE::Jobs_Submit(fn, &done, c);
     }
 
@@ -47,12 +47,12 @@ static void Test_Jobs_SubmitWait_Burst() {
 static void Test_Jobs_StealStorm_TinyJobs() {
     CORE_LOG_INFO("Test_Jobs_StealStorm_TinyJobs...");
 
-    constexpr Core::u32 N = 2000000;
+    constexpr u32 N = 2000000;
 
-    std::atomic<Core::u64> sum{ 0 };
+    std::atomic<u64> sum{ 0 };
 
     auto fn = [](void* p) {
-        auto* s = (std::atomic<Core::u64>*)p;
+        auto* s = (std::atomic<u64>*)p;
         s->fetch_add(1, std::memory_order_relaxed);
         // keep job tiny but not empty
         Core::CpuRelax();
@@ -61,7 +61,7 @@ static void Test_Jobs_StealStorm_TinyJobs() {
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(c);
 
-    for(Core::u32 i = 0; i < N; ++i) {
+    for(u32 i = 0; i < N; ++i) {
         ENGINE::Jobs_Submit(fn, &sum, c);
     }
 
@@ -74,14 +74,14 @@ static void Test_Jobs_StealStorm_TinyJobs() {
 static void Test_Jobs_ExternalProducers_AndWaiters() {
     CORE_LOG_INFO("Test_Jobs_ExternalProducers_AndWaiters...");
 
-    constexpr Core::u32 producerThreads = 6;
-    constexpr Core::u32 perThread = 200000;
-    constexpr Core::u32 total = producerThreads * perThread;
+    constexpr u32 producerThreads = 6;
+    constexpr u32 perThread = 200000;
+    constexpr u32 total = producerThreads * perThread;
 
-    std::atomic<Core::u32> done{ 0 };
+    std::atomic<u32> done{ 0 };
 
     auto fn = [](void* p) {
-        auto* d = (std::atomic<Core::u32>*)p;
+        auto* d = (std::atomic<u32>*)p;
         d->fetch_add(1, std::memory_order_relaxed);
     };
 
@@ -90,9 +90,9 @@ static void Test_Jobs_ExternalProducers_AndWaiters() {
 
     std::thread threads[producerThreads];
 
-    for(Core::u32 t = 0; t < producerThreads; ++t) {
+    for(u32 t = 0; t < producerThreads; ++t) {
         threads[t] = std::thread([&]() {
-            for(Core::u32 i = 0; i < perThread; ++i) {
+            for(u32 i = 0; i < perThread; ++i) {
                 ENGINE::Jobs_Submit(fn, &done, c);
             }
             // external waiter should "help while waiting" (steal path)
@@ -111,15 +111,15 @@ static void Test_Jobs_ExternalProducers_AndWaiters() {
 static void Test_Jobs_ParallelFor_Sum() {
     CORE_LOG_INFO("Test_Jobs_ParallelFor_Sum...");
 
-    constexpr Core::u32 N = 5000000;
-    constexpr Core::u32 grain = 256;
+    constexpr u32 N = 5000000;
+    constexpr u32 grain = 256;
 
-    std::atomic<Core::u64> sum{ 0 };
+    std::atomic<u64> sum{ 0 };
 
-    auto body = [](Core::u32 i, void* user) {
-        auto* s = (std::atomic<Core::u64>*)user;
+    auto body = [](u32 i, void* user) {
+        auto* s = (std::atomic<u64>*)user;
         // deterministic, no overflow risk
-        s->fetch_add((Core::u64)(i + 1), std::memory_order_relaxed);
+        s->fetch_add((u64)(i + 1), std::memory_order_relaxed);
     };
 
     ENGINE::JobCounter* c = ENGINE::Jobs_ParallelFor(0, N, grain, body, &sum);
@@ -128,8 +128,8 @@ static void Test_Jobs_ParallelFor_Sum() {
     Jobs_WaitAndRelease(c);
 
     // expected sum of 1..N = N*(N+1)/2
-    const Core::u64 expected = (Core::u64)N * (Core::u64)(N + 1) / 2ull;
-    const Core::u64 got = sum.load(std::memory_order_relaxed);
+    const u64 expected = (u64)N * (u64)(N + 1) / 2ull;
+    const u64 got = sum.load(std::memory_order_relaxed);
     CORE_ASSERT(got == expected);
 
     CORE_LOG_INFO("  ok (N=%u grain=%u)", (unsigned)N, (unsigned)grain);
@@ -140,27 +140,27 @@ static void Test_Jobs_ParallelFor_Sum() {
 static void Test_Jobs_NestedParallelFor_Pyramid() {
     CORE_LOG_INFO("Test_Jobs_NestedParallelFor_Pyramid...");
 
-    constexpr Core::u32 OuterN = 2000;
-    constexpr Core::u32 InnerN = 2000;
-    constexpr Core::u32 OuterGrain = 32;
-    constexpr Core::u32 InnerGrain = 32;
+    constexpr u32 OuterN = 2000;
+    constexpr u32 InnerN = 2000;
+    constexpr u32 OuterGrain = 32;
+    constexpr u32 InnerGrain = 32;
 
-    std::atomic<Core::u64> total{ 0 };
+    std::atomic<u64> total{ 0 };
 
     struct Ctx {
-        std::atomic<Core::u64>* total;
+        std::atomic<u64>* total;
     } ctx{ &total };
 
-    auto outerFn = [](Core::u32 i, void* user) {
+    auto outerFn = [](u32 i, void* user) {
         auto* c = (Ctx*)user;
 
         // Each outer iteration spawns an inner parallel-for and waits for it.
-        std::atomic<Core::u64> local{ 0 };
+        std::atomic<u64> local{ 0 };
 
-        auto innerFn = [](Core::u32 j, void* u) {
-            auto* l = (std::atomic<Core::u64>*)u;
+        auto innerFn = [](u32 j, void* u) {
+            auto* l = (std::atomic<u64>*)u;
             // small but real work
-            l->fetch_add((Core::u64)(j + 1), std::memory_order_relaxed);
+            l->fetch_add((u64)(j + 1), std::memory_order_relaxed);
             Core::CpuRelax();
         };
 
@@ -170,7 +170,7 @@ static void Test_Jobs_NestedParallelFor_Pyramid() {
         ENGINE::Jobs_CounterRelease(inner);
 
         // Mix local into global
-        c->total->fetch_add(local.load(std::memory_order_relaxed) ^ (Core::u64)i, std::memory_order_relaxed);
+        c->total->fetch_add(local.load(std::memory_order_relaxed) ^ (u64)i, std::memory_order_relaxed);
     };
 
     ENGINE::JobCounter* outer = ENGINE::Jobs_ParallelFor(0, OuterN, OuterGrain, outerFn, &ctx);
@@ -185,15 +185,15 @@ static void Test_Jobs_NestedParallelFor_Pyramid() {
 static void Test_Jobs_SharedCounter_ProducersWaiters() {
     CORE_LOG_INFO("Test_Jobs_SharedCounter_ProducersWaiters...");
 
-    constexpr Core::u32 Producers = 8;
-    constexpr Core::u32 Waiters = 8;
-    constexpr Core::u32 PerProd = 300000;
-    constexpr Core::u32 Total = Producers * PerProd;
+    constexpr u32 Producers = 8;
+    constexpr u32 Waiters = 8;
+    constexpr u32 PerProd = 300000;
+    constexpr u32 Total = Producers * PerProd;
 
-    std::atomic<Core::u32> done{ 0 };
+    std::atomic<u32> done{ 0 };
 
     auto fn = [](void* p) {
-        auto* d = (std::atomic<Core::u32>*)p;
+        auto* d = (std::atomic<u32>*)p;
         d->fetch_add(1, std::memory_order_relaxed);
         // tiny noise
         Core::CpuRelax();
@@ -206,15 +206,15 @@ static void Test_Jobs_SharedCounter_ProducersWaiters() {
     std::thread wait[Waiters];
 
     // Producers submit a lot.
-    for(Core::u32 t = 0; t < Producers; ++t) {
+    for(u32 t = 0; t < Producers; ++t) {
         prod[t] = std::thread([&]() {
-            for(Core::u32 i = 0; i < PerProd; ++i)
+            for(u32 i = 0; i < PerProd; ++i)
                 ENGINE::Jobs_Submit(fn, &done, c);
         });
     }
 
     // Waiters repeatedly wait while producers still running.
-    for(Core::u32 t = 0; t < Waiters; ++t) {
+    for(u32 t = 0; t < Waiters; ++t) {
         wait[t] = std::thread([&]() {
             // Repeated waits stress “wait helps execute” and steal paths.
             for(int k = 0; k < 20; ++k) {
@@ -237,12 +237,12 @@ static void Test_Jobs_SharedCounter_ProducersWaiters() {
 static void Test_Jobs_DequePressure_SpillAndSteal() {
     CORE_LOG_INFO("Test_Jobs_DequePressure_SpillAndSteal...");
 
-    constexpr Core::u32 N = 3000000;
+    constexpr u32 N = 3000000;
 
-    std::atomic<Core::u64> sum{ 0 };
+    std::atomic<u64> sum{ 0 };
 
     auto tiny = [](void* p) {
-        auto* s = (std::atomic<Core::u64>*)p;
+        auto* s = (std::atomic<u64>*)p;
         s->fetch_add(1, std::memory_order_relaxed);
 
         // Encourage interleavings
@@ -253,7 +253,7 @@ static void Test_Jobs_DequePressure_SpillAndSteal() {
     CORE_ASSERT(c);
 
     // Burst submit from main (worker0) to pressure its deque hard.
-    for(Core::u32 i = 0; i < N; ++i) {
+    for(u32 i = 0; i < N; ++i) {
         ENGINE::Jobs_Submit(tiny, &sum, c);
     }
 
@@ -266,7 +266,7 @@ static void Test_Jobs_DequePressure_SpillAndSteal() {
 struct RecNode {
     int depth;
     int fanout;
-    std::atomic<Core::u32>* visited;
+    std::atomic<u32>* visited;
     ENGINE::JobCounter* counter;
     Core::Allocator* alloc;
 };
@@ -301,14 +301,14 @@ static void Test_Jobs_RecursiveFanOut() {
     constexpr int Fan = 5;
 
     // total nodes = sum(Fan^k, k=0..Depth)
-    Core::u32 expected = 0;
-    Core::u32 pow = 1;
+    u32 expected = 0;
+    u32 pow = 1;
     for(int i = 0; i <= Depth; ++i) {
         expected += pow;
         pow *= Fan;
     }
 
-    std::atomic<Core::u32> visited{ 0 };
+    std::atomic<u32> visited{ 0 };
 
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(c);
@@ -338,10 +338,10 @@ static void Test_Jobs_ShutdownRace_SubmitSpam(ENGINE::Runtime* rt) {
     CORE_LOG_INFO("Test_Jobs_ShutdownRace_SubmitSpam...");
 
     std::atomic<bool> stop{ false };
-    std::atomic<Core::u64> ran{ 0 };
+    std::atomic<u64> ran{ 0 };
 
     auto fn = [](void* p) {
-        auto* r = (std::atomic<Core::u64>*)p;
+        auto* r = (std::atomic<u64>*)p;
         r->fetch_add(1, std::memory_order_relaxed);
     };
 
@@ -370,16 +370,16 @@ static void Test_Jobs_WorkerScratch_ResetPerJob() {
 
     // We want enough jobs that each worker runs many jobs.
     // If scratch isn't reset, eventually allocations fail.
-    constexpr Core::u32 JobsPerWorker = 2000;
+    constexpr u32 JobsPerWorker = 2000;
 
     // Allocate "big" from scratch each job.
     // Tune this based on cfg.workerScratchBytes.
-    constexpr Core::u64 Big = 128 * 1024; // 128 KB
+    constexpr u64 Big = 128 * 1024; // 128 KB
 
-    std::atomic<Core::u32> ok{ 0 };
+    std::atomic<u32> ok{ 0 };
 
     auto fn = [](void* p) {
-        auto* ok = (std::atomic<Core::u32>*)p;
+        auto* ok = (std::atomic<u32>*)p;
 
         Core::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
         CORE_ASSERT(a && "Jobs_GetScratchAllocator() returned null inside worker job");
@@ -394,13 +394,13 @@ static void Test_Jobs_WorkerScratch_ResetPerJob() {
         ok->fetch_add(1, std::memory_order_relaxed);
     };
 
-    const Core::u32 workers = 32; // you can query g_jobs.workerCount if exposed; otherwise just oversubmit
-    const Core::u32 N = workers * JobsPerWorker;
+    const u32 workers = 32; // you can query g_jobs.workerCount if exposed; otherwise just oversubmit
+    const u32 N = workers * JobsPerWorker;
 
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(c);
 
-    for(Core::u32 i = 0; i < N; ++i)
+    for(u32 i = 0; i < N; ++i)
         ENGINE::Jobs_Submit(fn, &ok, c);
 
     ENGINE::Jobs_Wait(c);
@@ -413,12 +413,12 @@ static void Test_Jobs_WorkerScratch_ResetPerJob() {
 static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
     CORE_LOG_INFO("Test_Jobs_WorkerScratch_AlignmentAndMix...");
 
-    constexpr Core::u32 N = 500000;
+    constexpr u32 N = 500000;
 
-    std::atomic<Core::u32> ok{ 0 };
+    std::atomic<u32> ok{ 0 };
 
     struct Params {
-        std::atomic<Core::u32>* ok;
+        std::atomic<u32>* ok;
     } params{ &ok };
 
     auto fn = [](void* p) {
@@ -428,13 +428,13 @@ static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
         CORE_ASSERT(a);
 
         // A little “allocator torture”
-        static const Core::u64 sizes[] = { 8, 24, 64, 256, 1024, 4096, 16384 };
-        static const Core::u64 aligns[] = { 8, 16, 32, 64 };
+        static const u64 sizes[] = { 8, 24, 64, 256, 1024, 4096, 16384 };
+        static const u64 aligns[] = { 8, 16, 32, 64 };
 
         // Deterministic-ish pattern per job (no TLS needed)
         uintptr_t seed = (uintptr_t)p;
-        Core::u64 s0 = sizes[(seed >> 4) % (sizeof(sizes) / sizeof(sizes[0]))];
-        Core::u64 a0 = aligns[(seed >> 7) % (sizeof(aligns) / sizeof(aligns[0]))];
+        u64 s0 = sizes[(seed >> 4) % (sizeof(sizes) / sizeof(sizes[0]))];
+        u64 a0 = aligns[(seed >> 7) % (sizeof(aligns) / sizeof(aligns[0]))];
 
         void* m0 = Core::Alloc(a, s0, a0);
         CORE_ASSERT(m0);
@@ -459,7 +459,7 @@ static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
     ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(c);
 
-    for(Core::u32 i = 0; i < N; ++i)
+    for(u32 i = 0; i < N; ++i)
         ENGINE::Jobs_Submit(fn, &params, c);
 
     ENGINE::Jobs_Wait(c);
@@ -470,9 +470,9 @@ static void Test_Jobs_WorkerScratch_AlignmentAndMix() {
 }
 
 // --- helpers for the test (file-local / static) ---
-static void Test_Scratch_InnerPF(Core::u32 i, void* user) {
+static void Test_Scratch_InnerPF(u32 i, void* user) {
     (void)i;
-    auto* total = (std::atomic<Core::u64>*)user;
+    auto* total = (std::atomic<u64>*)user;
 
     Core::Allocator* a = ENGINE::Jobs_GetScratchAllocator();
     CORE_ASSERT(a);
@@ -485,9 +485,9 @@ static void Test_Scratch_InnerPF(Core::u32 i, void* user) {
 }
 
 static void Test_Scratch_OuterJob(void* user) {
-    auto* total = (std::atomic<Core::u64>*)user;
+    auto* total = (std::atomic<u64>*)user;
 
-    constexpr Core::u32 Inner = 2000;
+    constexpr u32 Inner = 2000;
 
     ENGINE::JobCounter* c = ENGINE::Jobs_ParallelFor(
         0, Inner, 64,
@@ -503,21 +503,21 @@ static void Test_Scratch_OuterJob(void* user) {
 static void Test_Jobs_WorkerScratch_NestedParallelFor() {
     CORE_LOG_INFO("Test_Jobs_WorkerScratch_NestedParallelFor...");
 
-    constexpr Core::u32 Outer = 2000;
-    constexpr Core::u32 Inner = 2000;
+    constexpr u32 Outer = 2000;
+    constexpr u32 Inner = 2000;
 
-    std::atomic<Core::u64> total{ 0 };
+    std::atomic<u64> total{ 0 };
 
     ENGINE::JobCounter* cOuter = ENGINE::Jobs_CounterCreate(0);
     CORE_ASSERT(cOuter);
 
-    for(Core::u32 o = 0; o < Outer; ++o)
+    for(u32 o = 0; o < Outer; ++o)
         ENGINE::Jobs_Submit(&Test_Scratch_OuterJob, &total, cOuter);
 
     ENGINE::Jobs_Wait(cOuter);
     ENGINE::Jobs_CounterRelease(cOuter);
 
-    const Core::u64 expected = (Core::u64)Outer * (Core::u64)Inner;
+    const u64 expected = (u64)Outer * (u64)Inner;
     CORE_ASSERT(total.load(std::memory_order_relaxed) == expected);
 
     CORE_LOG_INFO("  ok (Outer=%u Inner=%u total=%llu)",
@@ -529,13 +529,13 @@ static void Test_Jobs_WorkerScratch_NestedParallelFor() {
 // ---------------- Hot Victim Storm ----------------
 
 struct VictimStormCtx {
-    std::atomic<Core::u64>* ran;
+    std::atomic<u64>* ran;
     ENGINE::JobCounter* tinyCounter;
-    Core::u32 tinyPerSpawner;
+    u32 tinyPerSpawner;
 };
 
 static void VictimStorm_Tiny(void* p) {
-    auto* ran = (std::atomic<Core::u64>*)p;
+    auto* ran = (std::atomic<u64>*)p;
     ran->fetch_add(1, std::memory_order_relaxed);
     Core::CpuRelax();
 }
@@ -544,7 +544,7 @@ static void VictimStorm_Spawner(void* p) {
     auto* ctx = (VictimStormCtx*)p;
     CORE_ASSERT(ctx && ctx->ran && ctx->tinyCounter);
 
-    for(Core::u32 i = 0; i < ctx->tinyPerSpawner; ++i) {
+    for(u32 i = 0; i < ctx->tinyPerSpawner; ++i) {
         ENGINE::Jobs_Submit(&VictimStorm_Tiny, ctx->ran, ctx->tinyCounter);
     }
 }
@@ -559,11 +559,11 @@ static void VictimStorm_WaiterThread(std::atomic<bool>* stop, ENGINE::JobCounter
 static void Test_Jobs_VictimCache_HotVictimStorm_PublicAPI() {
     CORE_LOG_INFO("Test_Jobs_VictimCache_HotVictimStorm_PublicAPI...");
 
-    constexpr Core::u32 SpawnerJobs = 64;
-    constexpr Core::u32 TinyPerSpawner = 50000;
-    constexpr Core::u32 WaiterThreads = 8;
+    constexpr u32 SpawnerJobs = 64;
+    constexpr u32 TinyPerSpawner = 50000;
+    constexpr u32 WaiterThreads = 8;
 
-    std::atomic<Core::u64> ran{ 0 };
+    std::atomic<u64> ran{ 0 };
 
     ENGINE::JobCounter* spawnersC = ENGINE::Jobs_CounterCreate(0);
     ENGINE::JobCounter* tinyC = ENGINE::Jobs_CounterCreate(0);
@@ -578,12 +578,12 @@ static void Test_Jobs_VictimCache_HotVictimStorm_PublicAPI() {
     std::atomic<bool> stopWaiters{ false };
     std::thread waiters[WaiterThreads];
 
-    for(Core::u32 t = 0; t < WaiterThreads; ++t) {
+    for(u32 t = 0; t < WaiterThreads; ++t) {
         waiters[t] = std::thread(&VictimStorm_WaiterThread, &stopWaiters, tinyC);
     }
 
     // Submit spawners (tracked by spawnersC)
-    for(Core::u32 s = 0; s < SpawnerJobs; ++s) {
+    for(u32 s = 0; s < SpawnerJobs; ++s) {
         ENGINE::Jobs_Submit(&VictimStorm_Spawner, &ctx, spawnersC);
     }
 
@@ -599,8 +599,8 @@ static void Test_Jobs_VictimCache_HotVictimStorm_PublicAPI() {
 
     ENGINE::Jobs_CounterRelease(tinyC);
 
-    const Core::u64 expected = (Core::u64)SpawnerJobs * (Core::u64)TinyPerSpawner;
-    const Core::u64 got = ran.load(std::memory_order_relaxed);
+    const u64 expected = (u64)SpawnerJobs * (u64)TinyPerSpawner;
+    const u64 got = ran.load(std::memory_order_relaxed);
 
     CORE_ASSERT(got == expected);
     CORE_LOG_INFO("  ok (total=%llu)", (unsigned long long)expected);
@@ -609,13 +609,13 @@ static void Test_Jobs_VictimCache_HotVictimStorm_PublicAPI() {
 // ---------------- Shifting Victim Phases ----------------
 
 struct VictimShiftCtx {
-    std::atomic<Core::u64>* ran;
+    std::atomic<u64>* ran;
     ENGINE::JobCounter* counter;
-    Core::u32 tinyPerPhase;
+    u32 tinyPerPhase;
 };
 
 static void VictimShift_Tiny(void* p) {
-    auto* r = (std::atomic<Core::u64>*)p;
+    auto* r = (std::atomic<u64>*)p;
     r->fetch_add(1, std::memory_order_relaxed);
     Core::CpuRelax();
 }
@@ -626,7 +626,7 @@ static void VictimShift_Spawner(void* p) {
     CORE_ASSERT(ctx->ran);
     CORE_ASSERT(ctx->counter);
 
-    for(Core::u32 i = 0; i < ctx->tinyPerPhase; ++i) {
+    for(u32 i = 0; i < ctx->tinyPerPhase; ++i) {
         ENGINE::Jobs_Submit(&VictimShift_Tiny, ctx->ran, ctx->counter);
     }
 }
@@ -634,12 +634,12 @@ static void VictimShift_Spawner(void* p) {
 static void Test_Jobs_VictimCache_ShiftingVictim_PublicAPI() {
     CORE_LOG_INFO("Test_Jobs_VictimCache_ShiftingVictim_PublicAPI...");
 
-    constexpr Core::u32 Phases = 32;
-    constexpr Core::u32 TinyPerPhase = 150000;
+    constexpr u32 Phases = 32;
+    constexpr u32 TinyPerPhase = 150000;
 
-    std::atomic<Core::u64> ran{ 0 };
+    std::atomic<u64> ran{ 0 };
 
-    for(Core::u32 phase = 0; phase < Phases; ++phase) {
+    for(u32 phase = 0; phase < Phases; ++phase) {
         ENGINE::JobCounter* c = ENGINE::Jobs_CounterCreate(0);
         CORE_ASSERT(c);
 
@@ -657,7 +657,7 @@ static void Test_Jobs_VictimCache_ShiftingVictim_PublicAPI() {
         Core::CpuRelax();
     }
 
-    const Core::u64 expected = (Core::u64)Phases * (Core::u64)TinyPerPhase;
+    const u64 expected = (u64)Phases * (u64)TinyPerPhase;
     CORE_ASSERT(ran.load(std::memory_order_relaxed) == expected);
 
     CORE_LOG_INFO("  ok (phases=%u total=%llu)", (unsigned)Phases, (unsigned long long)expected);
@@ -670,7 +670,7 @@ static void RunPayloadOversizeTest() {
 
     // Choose something obviously bigger than your payload pool block size.
     // If your block size is 64/128, this will trip.
-    constexpr Core::u64 kTooBig = 4096;
+    constexpr u64 kTooBig = 4096;
 
     void* p = Jobs_PayloadAlloc(kTooBig, 16);
 
@@ -887,10 +887,10 @@ static const ENGINE::AssetType kTypeFail = {
 
 // Pump helper: since Runtime pumps Jobs_PumpMain(246) per frame,
 // in SandboxInit() we must drain manually.
-static void PumpUntilNotLoading(ENGINE::AssetManager& am, ENGINE::AssetHandle h, Core::u32 maxIters = 500000) {
+static void PumpUntilNotLoading(ENGINE::AssetManager& am, ENGINE::AssetHandle h, u32 maxIters = 500000) {
     using namespace ENGINE;
 
-    Core::u32 iters = 0;
+    u32 iters = 0;
     while(iters++ < maxIters) {
         const AssetState s = am.getState(h);
         if(s != AssetState::Loading && s != AssetState::Unloading)
@@ -1004,7 +1004,7 @@ static void Test_Asset_ReleaseWhileLoading_DestroysAfterFinalize() {
     // Pump until the stale handle is invalid (i.e., entry destroyed and generation bumped),
     // or until it naturally becomes Ready/Failed (in which case release would destroy immediately).
     // We want to ensure the entry is actually destroyed before we assert generation changed.
-    for(Core::u32 i = 0; i < 500000; ++i) {
+    for(u32 i = 0; i < 500000; ++i) {
         Jobs_PumpMain(0);
 
         // Once destroyed, stale handle fails validation and refcount reads 0.
@@ -1091,13 +1091,13 @@ static void Test_Asset_StressManyUnique() {
 
     // Pump all to completion
     for(int i = 0; i < N; ++i) {
-        PumpUntilNotLoading(am, handles[(Core::u64)i], 500000);
-        CORE_ASSERT(am.getState(handles[(Core::u64)i]) == AssetState::Ready);
+        PumpUntilNotLoading(am, handles[(u64)i], 500000);
+        CORE_ASSERT(am.getState(handles[(u64)i]) == AssetState::Ready);
     }
 
     // Release all
     for(int i = 0; i < N; ++i) {
-        am.release(handles[(Core::u64)i]);
+        am.release(handles[(u64)i]);
     }
 
     am.shutdown();
@@ -1158,7 +1158,7 @@ const TriangleVertex verts[] = {
     { {  0.0f,   0.45f,  0.0f  }, { 1, 0, 1, 1 }, { 0.5f, 0.5f } },
 };
 
-const Core::u16 indices[] = {
+const u16 indices[] = {
     // base
     0, 2, 1,
     0, 3, 2,
@@ -1221,7 +1221,7 @@ static bool InitTriangleDemo(void* user) {
 
 
     // Texture and Material Creation
-    const Core::u32 checkerPixels[4] = {
+    const u32 checkerPixels[4] = {
     0xFFFF00FFu, 0xFF00FFFFu,
     0xFF00FFFFu, 0xFFFF00FFu,
     };
@@ -1340,7 +1340,7 @@ static void ShutdownTriangleDemo(void* user) {
     g_triangle = {};
 }
 
-static void TickTriangleDemo(void* user, Core::f64 dt) {
+static void TickTriangleDemo(void* user, f64 dt) {
     (void)user;
     static float angle = 0.0f;
     angle += static_cast<float>(dt) * 1.5f;
@@ -1440,7 +1440,7 @@ static bool SandboxInit(void* user) {
     return true;
 }
  
-static void SandboxTick(void* user, Core::f64 dt) {    
+static void SandboxTick(void* user, f64 dt) {    
     auto* s = static_cast<SandboxState*>(user);
 
     const auto& in = ENGINE::PLATFORM::InputGetState();
@@ -1455,10 +1455,10 @@ static void SandboxTick(void* user, Core::f64 dt) {
         ENGINE::Allocator* fa = s->rt->frameAllocator();
 
         // Build a transient "visible list" each frame (mock render prep).
-        Core::Array<Core::u32> visible(fa);
+        Core::Array<u32> visible(fa);
         visible.reserve(1024);
 
-        for(Core::u32 i = 0; i < 500; ++i) {
+        for(u32 i = 0; i < 500; ++i) {
             if((i % 7u) == 0u) {
                 visible.push_back(i);
             }
@@ -1476,8 +1476,8 @@ static void SandboxTick(void* user, Core::f64 dt) {
         static int memPrintCountdown = 0;
         if(memPrintCountdown-- <= 0) {
 
-            const Core::u64 used = s->rt->frameArenaUsed();
-            const Core::u64 cap = s->rt->frameArenaCapacity();
+            const u64 used = s->rt->frameArenaUsed();
+            const u64 cap = s->rt->frameArenaCapacity();
 
             CORE_LOG_INFO(
                 "FrameArena: used %llu / %llu bytes (%.2f%%)",
@@ -1524,22 +1524,22 @@ static void SandboxTick(void* user, Core::f64 dt) {
     if(s->rt) {
         Core::Allocator* fa = s->rt->frameAllocator();
 
-        Core::Array<Core::u32> chars(fa);
+        Core::Array<u32> chars(fa);
         chars.reserve(64); // typical small burst; adjust as you like
 
-        Core::u32 ch = 0;
+        u32 ch = 0;
         while(ENGINE::PLATFORM::InputPopChar(ch)) {
             chars.push_back(ch);
         }
 
         // Process in a second pass (decoupled from input collection)
-        for(Core::u64 i = 0; i < chars.size(); ++i) {
+        for(u64 i = 0; i < chars.size(); ++i) {
             CORE_LOG_INFO("char: %u", chars[i]);
         }
     }
     else {
         // Fallback: should never happen in your current setup, but safe
-        Core::u32 ch = 0;
+        u32 ch = 0;
         while(ENGINE::PLATFORM::InputPopChar(ch)) {
             CORE_LOG_INFO("char: %u", ch);
         }

@@ -12,7 +12,7 @@
 
 namespace ENGINE {
 
-    enum class AssetState : Core::u8 {
+    enum class AssetState : u8 {
         Invalid = 0,
         Unloaded = 1,
         Loading = 2,
@@ -23,7 +23,7 @@ namespace ENGINE {
 
     class AssetManager {
     public:
-        bool init(Core::Allocator* alloc = nullptr, Core::u32 initialReserve = 0);
+        bool init(Core::Allocator* alloc = nullptr, u32 initialReserve = 0);
         void shutdown();
 
         AssetHandle acquire(const char* id, const AssetType* type);
@@ -32,18 +32,18 @@ namespace ENGINE {
 
         AssetState getState(AssetHandle handle) const;
         void* getData(AssetHandle handle) const;
-        Core::u32 getRefCount(AssetHandle handle) const;
+        u32 getRefCount(AssetHandle handle) const;
 
         bool isValid(AssetHandle handle) const;
         Core::StringView getError(AssetHandle handle) const;
 
     private:
-        static constexpr Core::u32 kInvalidIndex = 0xFFFFFFFFu;
+        static constexpr u32 kInvalidIndex = 0xFFFFFFFFu;
 
         struct Entry {
             // Identity
             AssetId idHash = 0;
-            Core::u32 nextHashChain = kInvalidIndex; // collision chain (index into m_entries)
+            u32 nextHashChain = kInvalidIndex; // collision chain (index into m_entries)
 
             Core::String id;         // canonical/debug string (also used to disambiguate collisions)
             Core::String lastError;
@@ -51,8 +51,8 @@ namespace ENGINE {
             const AssetType* type = nullptr;
             AssetState state = AssetState::Unloaded;
 
-            Core::u32 generation = 1;
-            Core::u32 refcount = 0;
+            u32 generation = 1;
+            u32 refcount = 0;
 
             void* data = nullptr;
 
@@ -62,10 +62,10 @@ namespace ENGINE {
         Core::Allocator* m_alloc = nullptr;
 
         Core::Array<Entry> m_entries;
-        Core::Array<Core::u32>   m_freeList;
+        Core::Array<u32>   m_freeList;
 
         // hash -> head index into m_entries (collision-safe via nextHashChain)
-        Core::HashMap<AssetId, Core::u32> m_hashToHead;
+        Core::HashMap<AssetId, u32> m_hashToHead;
 
         bool is_handle_valid(AssetHandle h) const;
 
@@ -78,11 +78,11 @@ namespace ENGINE {
         static void FinalizeOnMainThunk(void* user);
 
         // Helpers
-        Core::u32 find_existing_by_idhash(AssetId h, Core::StringView id) const; // returns index or kInvalidIndex
-        void unlink_from_hash_chain(Core::u32 entryIndex);
+        u32 find_existing_by_idhash(AssetId h, Core::StringView id) const; // returns index or kInvalidIndex
+        void unlink_from_hash_chain(u32 entryIndex);
 
-        void kick_load_if_needed(Core::u32 index);
-        void destroy_entry(Core::u32 index);
+        void kick_load_if_needed(u32 index);
+        void destroy_entry(u32 index);
 
         Core::StringView getDebugName(AssetHandle handle) const;
     };

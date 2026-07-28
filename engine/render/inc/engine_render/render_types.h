@@ -10,9 +10,9 @@ namespace ENGINE {
 
 	struct RenderInitDesc {
 		void* windowHandle = nullptr;
-		Core::u32 width = 0;
-		Core::u32 height = 0;
-		Core::u32 backBufferCount = 3;
+		u32 width = 0;
+		u32 height = 0;
+		u32 backBufferCount = 3;
 		bool enableDebug = false;
 		bool vsync = true;
 		bool allowTearing = true;
@@ -22,7 +22,7 @@ namespace ENGINE {
 	// Texture
 	// ---------------------------------------------------------------------
 
-	enum class TextureFormat : Core::u16 {
+	enum class TextureFormat : u16 {
 		Unknown = 0,
 		RGBA8_UNORM,
 		BGRA8_UNORM,
@@ -32,17 +32,17 @@ namespace ENGINE {
 	};
 
 	struct TextureDesc {
-		Core::u32 width = 0;
-		Core::u32 height = 0;
+		u32 width = 0;
+		u32 height = 0;
 		TextureFormat format = TextureFormat::RGBA8_UNORM;
 
 		const void* initialData = nullptr;
-		Core::u64 initialDataSize = 0;
+		u64 initialDataSize = 0;
 
 		const char* debugName = nullptr;
 	};
 
-	inline TextureDesc MakeTexture2DDesc(Core::u32 width, Core::u32 height, TextureFormat format, const void* initialData, Core::u64 initialDataSize, const char* debugName = nullptr) {
+	inline TextureDesc MakeTexture2DDesc(u32 width, u32 height, TextureFormat format, const void* initialData, u64 initialDataSize, const char* debugName = nullptr) {
 		TextureDesc d = {};
 		d.width = width;
 		d.height = height;
@@ -57,13 +57,13 @@ namespace ENGINE {
 	// Input Layout
 	// ---------------------------------------------------------------------
 
-	enum class IndexFormat : Core::u8 {
+	enum class IndexFormat : u8 {
 		Unknown = 0,
 		UInt16,
 		UInt32
 	};
 
-	enum class VertexSemantic : Core::u8 {
+	enum class VertexSemantic : u8 {
 		Unknown = 0,
 		Position,
 		Normal,
@@ -75,7 +75,7 @@ namespace ENGINE {
 		JointWeights
 	};
 
-	enum class VertexElementFormat : Core::u8 {
+	enum class VertexElementFormat : u8 {
 		Unknown = 0,
 
 		Float1,
@@ -92,31 +92,31 @@ namespace ENGINE {
 		UInt32x4
 	};
 
-	enum class VertexInputRate : Core::u8 {
+	enum class VertexInputRate : u8 {
 		PerVertex = 0,
 		PerInstance
 	};
 
 	struct VertexAttributeDesc {
 		VertexSemantic semantic = VertexSemantic::Unknown;
-		Core::u8 semanticIndex = 0;
+		u8 semanticIndex = 0;
 		VertexElementFormat format = VertexElementFormat::Unknown;
-		Core::u16 offset = 0;
-		Core::u8 inputSlot = 0;
+		u16 offset = 0;
+		u8 inputSlot = 0;
 		VertexInputRate inputRate = VertexInputRate::PerVertex;
 	};
 
 	struct VertexLayoutDesc {
 		const VertexAttributeDesc* attributes = nullptr;
-		Core::u32 attributeCount = 0;
-		Core::u32 stride = 0;
+		u32 attributeCount = 0;
+		u32 stride = 0;
 	};
 
 	// ---------------------------------------------------------------------
 	// Mesh
 	// ---------------------------------------------------------------------
 
-	enum class PrimitiveTopology : Core::u8 {
+	enum class PrimitiveTopology : u8 {
 		Unknown = 0,
 		TriangleList,
 		TriangleStrip,
@@ -126,12 +126,12 @@ namespace ENGINE {
 
 	struct MeshDesc {
 		const void* vertexData = nullptr;
-		Core::u32 vertexCount = 0;
-		Core::u32 vertexStride = 0;
+		u32 vertexCount = 0;
+		u32 vertexStride = 0;
 		VertexLayoutDesc vertexLayout = {};
 
 		const void* indexData = nullptr;
-		Core::u32 indexCount = 0;
+		u32 indexCount = 0;
 		IndexFormat indexFormat = IndexFormat::Unknown;
 
 		PrimitiveTopology topology = PrimitiveTopology::TriangleList;
@@ -143,7 +143,7 @@ namespace ENGINE {
 	// Shaders
 	// ---------------------------------------------------------------------
 
-	enum class ShaderStage : Core::u8 {
+	enum class ShaderStage : u8 {
 		Unknown = 0,
 		Vertex,
 		Pixel,
@@ -164,7 +164,7 @@ namespace ENGINE {
 	// Buffers
 	// ---------------------------------------------------------------------
 
-	enum class BufferUsage : Core::u8 {
+	enum class BufferUsage : u8 {
 		Unknown = 0,
 		Vertex,
 		Index,
@@ -172,14 +172,14 @@ namespace ENGINE {
 		Upload
 	};
 
-	enum class CPUAccessMode : Core::u8 {
+	enum class CPUAccessMode : u8 {
 		None = 0,
 		Read,
 		Write,
 		ReadWrite
 	};
 
-	enum class BufferMemoryMode : Core::u8 {
+	enum class BufferMemoryMode : u8 {
 		Auto = 0,
 		GPUOnly,
 		CPUWrite,
@@ -193,7 +193,7 @@ namespace ENGINE {
 	};
 
 	struct BufferDesc {
-		Core::u64 size = 0;
+		u64 size = 0;
 		BufferUsage usage = BufferUsage::Unknown;
 		CPUAccessMode cpuAccess = CPUAccessMode::None;
 		BufferMemoryMode memoryMode = BufferMemoryMode::Auto;
@@ -204,11 +204,11 @@ namespace ENGINE {
 
 	struct UniformBinding {
 		BufferHandle handle = {};
-		Core::u64 offset = 0;
-		Core::u64 size = 0;
+		u64 offset = 0;
+		u64 size = 0;
 	};
 
-	inline BufferDesc MakeVertexBufferDesc(Core::u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
+	inline BufferDesc MakeVertexBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
 		BufferDesc d = {};
 		d.size = size;
 		d.usage = BufferUsage::Vertex;
@@ -219,7 +219,7 @@ namespace ENGINE {
 		return d;
 	}
 
-	inline BufferDesc MakeIndexBufferDesc(Core::u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
+	inline BufferDesc MakeIndexBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
 		BufferDesc d = {};
 		d.size = size;
 		d.usage = BufferUsage::Index;
@@ -230,7 +230,7 @@ namespace ENGINE {
 		return d;
 	}
 
-	inline BufferDesc MakeConstantBufferDesc(Core::u64 size, const void* initialData = nullptr, const char* debugName = nullptr, BufferUploadMode uploadMode = BufferUploadMode::FrameArena) {
+	inline BufferDesc MakeConstantBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr, BufferUploadMode uploadMode = BufferUploadMode::FrameArena) {
 		BufferDesc d = {};
 		d.size = size;
 		d.usage = BufferUsage::Constant;
@@ -242,7 +242,7 @@ namespace ENGINE {
 		return d;
 	}
 
-	inline BufferDesc MakeUploadBufferDesc(Core::u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
+	inline BufferDesc MakeUploadBufferDesc(u64 size, const void* initialData = nullptr, const char* debugName = nullptr) {
 		BufferDesc d = {};
 		d.size = size;
 		d.usage = BufferUsage::Upload;
@@ -257,7 +257,7 @@ namespace ENGINE {
 	// Material
 	// ---------------------------------------------------------------------
 
-	enum class MaterialTextureSlot : Core::u8 {
+	enum class MaterialTextureSlot : u8 {
 		BaseColor = 0,
 		Normal = 1,
 		MetallicRoughness = 2,
@@ -266,16 +266,16 @@ namespace ENGINE {
 		Count
 	};
 
-	static constexpr Core::u32 kMaterialTextureSlotCount = static_cast<Core::u32>(MaterialTextureSlot::Count);
+	static constexpr u32 kMaterialTextureSlotCount = static_cast<u32>(MaterialTextureSlot::Count);
 
 	struct MaterialConstants {
 		Core::Float4 baseColorFactor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		Core::Float4 emissiveFactor = { 0.0f, 0.0f, 0.0f, 1.0f };
 
-		Core::f32 metallicFactor = 1.0f;
-		Core::f32 roughnessFactor = 1.0f;
+		f32 metallicFactor = 1.0f;
+		f32 roughnessFactor = 1.0f;
 
-		Core::f32 padding[2] = {};
+		f32 padding[2] = {};
 	};
 
 	struct MaterialDesc {
@@ -291,7 +291,7 @@ namespace ENGINE {
 	};
 
 	inline void SetMaterialTexture(MaterialDesc& desc, MaterialTextureSlot slot, TextureHandle texture, SamplerHandle sampler = {}) {
-		const Core::u32 index = static_cast<Core::u32>(slot);
+		const u32 index = static_cast<u32>(slot);
 		desc.textures[index] = texture;
 		desc.samplers[index] = sampler;
 	}
@@ -300,7 +300,7 @@ namespace ENGINE {
 	// Pipeline
 	// ---------------------------------------------------------------------
 
-	enum class PipelineBinding : Core::u8 {
+	enum class PipelineBinding : u8 {
 		UniformBuffer,
 		Texture,
 		Sampler,
@@ -308,12 +308,12 @@ namespace ENGINE {
 		PushConstants
 	};
 
-	enum class PipelineBindingAccess : Core::u8 {
+	enum class PipelineBindingAccess : u8 {
 		ReadOnly,
 		ReadWrite
 	};
 
-	enum class PipelineBindingUsage : Core::u8 {
+	enum class PipelineBindingUsage : u8 {
 		Unknown = 0,
 		PassUniforms,
 		ObjectUniforms,
@@ -323,7 +323,7 @@ namespace ENGINE {
 		MaterialSampler,
 	};
 
-	enum class ShaderVisibility : Core::u8 {
+	enum class ShaderVisibility : u8 {
 		All,
 		Vertex,
 		Pixel,
@@ -335,18 +335,18 @@ namespace ENGINE {
 		PipelineBindingAccess access = PipelineBindingAccess::ReadOnly;
 		PipelineBindingUsage usage = PipelineBindingUsage::Unknown;
 
-		Core::u32 shaderRegister = 0;
-		Core::u32 registerSpace = 0;
+		u32 shaderRegister = 0;
+		u32 registerSpace = 0;
 
-		Core::u32 descriptorCount = 1; // textures/samplers/storage buffers
-		Core::u32 constantCount32 = 0; // push constants only
+		u32 descriptorCount = 1; // textures/samplers/storage buffers
+		u32 constantCount32 = 0; // push constants only
 
 		ShaderVisibility visibility = ShaderVisibility::All;
 	};
 
 	struct PipelineLayoutDesc {
 		const PipelineBindingDesc* bindings = nullptr;
-		Core::u32 bindingCount = 0;
+		u32 bindingCount = 0;
 
 		const char* debugName = nullptr;
 	};
@@ -370,9 +370,9 @@ namespace ENGINE {
 		const char* debugName = nullptr;
 	};
 
-	static PipelineLayoutDesc MakeDefaultGraphicsPipelineLayoutDesc(PipelineBindingDesc* bindings, Core::u32 maxBindings) {
+	static PipelineLayoutDesc MakeDefaultGraphicsPipelineLayoutDesc(PipelineBindingDesc* bindings, u32 maxBindings) {
 
-		Core::u32 count = 0;
+		u32 count = 0;
 
 		bindings[count++] = {
 			PipelineBinding::UniformBuffer,
@@ -440,12 +440,12 @@ namespace ENGINE {
 	// Sampler
 	// ---------------------------------------------------------------------
 
-	enum class TextureFilter : Core::u8 {
+	enum class TextureFilter : u8 {
 		Nearest = 0,
 		Linear
 	};
 
-	enum class TextureAddressMode : Core::u8 {
+	enum class TextureAddressMode : u8 {
 		Wrap = 0,
 		Mirror,
 		Clamp,
@@ -461,16 +461,16 @@ namespace ENGINE {
 		TextureAddressMode addressV = TextureAddressMode::Wrap;
 		TextureAddressMode addressW = TextureAddressMode::Wrap;
 
-		Core::f32 mipLODBias = 0.0f;
-		Core::u32 maxAnisotropy = 1;
+		f32 mipLODBias = 0.0f;
+		u32 maxAnisotropy = 1;
 
 		bool comparisonEnabled = false;
 		CompareOp comparisonOp = CompareOp::Always;
 
-		Core::f32 borderColor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		f32 borderColor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
-		Core::f32 minLOD = 0.0f;
-		Core::f32 maxLOD = 3.402823466e+38F;
+		f32 minLOD = 0.0f;
+		f32 maxLOD = 3.402823466e+38F;
 
 		const char* debugName = nullptr;
 	};
@@ -528,7 +528,7 @@ namespace ENGINE {
 		UniformBinding passUniforms = {};
 		UniformBinding objectUniforms = {};
 
-		Core::u64 sortKey = 0;
+		u64 sortKey = 0;
 	};
 
 	inline bool operator<(const DrawItem& a, const DrawItem& b) {

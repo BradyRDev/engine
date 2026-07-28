@@ -25,25 +25,25 @@ namespace ENGINE {
 	namespace {
 
 		/// Constants
-		static constexpr Core::u32 kInvalidRootIndex = 0xFFFFFFFFu;
+		static constexpr u32 kInvalidRootIndex = 0xFFFFFFFFu;
 
-		static constexpr Core::u32 kMaxFramesInFlight = 3;
-		static constexpr Core::u32 kMaxBuffers = 1024;
-		static constexpr Core::u32 kMaxShaders = 1024;
-		static constexpr Core::u32 kMaxPipelines = 1024;
-		static constexpr Core::u32 kMaxPipelineLayouts = 256;
-		static constexpr Core::u32 kMaxPipelineLayoutBindings = 16;
-		static constexpr Core::u32 kMaxMaterials = 1024;
-		static constexpr Core::u32 kMaxMeshes = 1024;
-		static constexpr Core::u32 kMaxSamplers = 256;
-		static constexpr Core::u32 kMaxTextures = 1024;
-		static constexpr Core::u32 kMaxDrawItems = 1024;
+		static constexpr u32 kMaxFramesInFlight = 3;
+		static constexpr u32 kMaxBuffers = 1024;
+		static constexpr u32 kMaxShaders = 1024;
+		static constexpr u32 kMaxPipelines = 1024;
+		static constexpr u32 kMaxPipelineLayouts = 256;
+		static constexpr u32 kMaxPipelineLayoutBindings = 16;
+		static constexpr u32 kMaxMaterials = 1024;
+		static constexpr u32 kMaxMeshes = 1024;
+		static constexpr u32 kMaxSamplers = 256;
+		static constexpr u32 kMaxTextures = 1024;
+		static constexpr u32 kMaxDrawItems = 1024;
 		static constexpr UINT kCBSize = 256;
 
-		static constexpr Core::u32 kMaxRTVDescriptors = 64;
-		static constexpr Core::u32 kMaxDSVDescriptors = 32;
-		static constexpr Core::u32 kMaxCBVSRVUAVDescriptors = 8192;
-		static constexpr Core::u32 kMaxSamplerDescriptors = 2048;
+		static constexpr u32 kMaxRTVDescriptors = 64;
+		static constexpr u32 kMaxDSVDescriptors = 32;
+		static constexpr u32 kMaxCBVSRVUAVDescriptors = 8192;
+		static constexpr u32 kMaxSamplerDescriptors = 2048;
 
 		/// DX12 error handling
 		static const char* HrToString(HRESULT hr) {
@@ -70,7 +70,7 @@ namespace ENGINE {
 #define DX12_LOG_FAILURE(expr_, hr_) \
     CORE_LOG_ERROR( \
         "[Render/D3D12] %s failed at %s:%d (hr=0x%08X, %s)", \
-        (expr_), __FILE__, __LINE__, (Core::u32)(hr_), HrToString((hr_)))
+        (expr_), __FILE__, __LINE__, (u32)(hr_), HrToString((hr_)))
 
 #define DX12_TRY(expr_) \
     do { \
@@ -104,7 +104,7 @@ namespace ENGINE {
 			return static_cast<HWND>(h);
 		}
 
-		static bool Utf8ToWide(const char* src, wchar_t* dst, Core::u32 dstCount) {
+		static bool Utf8ToWide(const char* src, wchar_t* dst, u32 dstCount) {
 			if(!src || !dst || dstCount == 0)
 				return false;
 
@@ -148,7 +148,7 @@ namespace ENGINE {
 
 		/// Structs
 		struct Descriptor {
-			Core::u32 index = 0xFFFFFFFFu;
+			u32 index = 0xFFFFFFFFu;
 
 			D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
 			D3D12_GPU_DESCRIPTOR_HANDLE gpu{};
@@ -156,7 +156,7 @@ namespace ENGINE {
 
 		struct ResourceSlot {
 			bool alive = false;
-			Core::u16 generation = 1;
+			u16 generation = 1;
 		};
 
 		struct MeshResource {
@@ -165,9 +165,9 @@ namespace ENGINE {
 			BufferHandle vertexBuffer = {};
 			BufferHandle indexBuffer = {};
 
-			Core::u32 vertexCount = 0;
-			Core::u32 indexCount = 0;
-			Core::u32 vertexStride = 0;
+			u32 vertexCount = 0;
+			u32 indexCount = 0;
+			u32 vertexStride = 0;
 
 			IndexFormat indexFormat = IndexFormat::Unknown;
 			PrimitiveTopology topology = PrimitiveTopology::TriangleList;
@@ -192,12 +192,12 @@ namespace ENGINE {
 			ResourceSlot slot = {};
 			ID3D12RootSignature* rootSig = nullptr;
 
-			Core::u32 passUniformRootIndex = kInvalidRootIndex;
-			Core::u32 objectUniformRootIndex = kInvalidRootIndex;
-			Core::u32 materialUniformRootIndex = kInvalidRootIndex;
+			u32 passUniformRootIndex = kInvalidRootIndex;
+			u32 objectUniformRootIndex = kInvalidRootIndex;
+			u32 materialUniformRootIndex = kInvalidRootIndex;
 
-			Core::u32 materialTextureRootIndex = kInvalidRootIndex;
-			Core::u32 materialSamplerRootIndex = kInvalidRootIndex;
+			u32 materialTextureRootIndex = kInvalidRootIndex;
+			u32 materialSamplerRootIndex = kInvalidRootIndex;
 		};
 
 		struct MaterialResource {
@@ -223,9 +223,9 @@ namespace ENGINE {
 			BufferMemoryMode memoryMode = BufferMemoryMode::Auto;
 			BufferUploadMode uploadMode = BufferUploadMode::None;
 
-			Core::u64 size = 0;
-			Core::u64 allocSize = 0;
-			Core::u64 uploadOffset = 0;
+			u64 size = 0;
+			u64 allocSize = 0;
+			u64 uploadOffset = 0;
 
 			ID3D12Resource* resource = nullptr;
 			void* mapped = nullptr;
@@ -238,9 +238,9 @@ namespace ENGINE {
 			D3D12_DESCRIPTOR_HEAP_TYPE type{};
 			D3D12_DESCRIPTOR_HEAP_FLAGS flags{};
 
-			Core::u32 capacity = 0;
-			Core::u32 used = 0;
-			Core::u32 descriptorSize = 0;
+			u32 capacity = 0;
+			u32 used = 0;
+			u32 descriptorSize = 0;
 
 			bool shaderVisible = false;
 
@@ -257,9 +257,9 @@ namespace ENGINE {
 			ResourceSlot slot = {};
 
 			TextureFormat format = TextureFormat::Unknown;
-			Core::u32 width = 0;
-			Core::u32 height = 0;
-			Core::u32 mipLevels = 1;
+			u32 width = 0;
+			u32 height = 0;
+			u32 mipLevels = 1;
 
 			ID3D12Resource* resource = nullptr;
 			Descriptor srv = {};
@@ -269,7 +269,7 @@ namespace ENGINE {
 			ID3D12CommandAllocator* cmdAllocator = nullptr;
 			ID3D12Resource* backBuffer = nullptr;
 			Descriptor rtv = {};
-			Core::u64 fenceValue = 0;
+			u64 fenceValue = 0;
 		};
 
 		struct RendererState {
@@ -277,10 +277,10 @@ namespace ENGINE {
 
 			void* windowHandle = nullptr;
 
-			Core::u32 width = 0;
-			Core::u32 height = 0;
-			Core::u32 backBufferCount = 0;
-			Core::u32 frameIndex = 0;
+			u32 width = 0;
+			u32 height = 0;
+			u32 backBufferCount = 0;
+			u32 frameIndex = 0;
 
 			bool debugEnabled = false;
 			bool vsync = true;
@@ -307,7 +307,7 @@ namespace ENGINE {
 
 			ID3D12Fence* frameFence = nullptr;
 			HANDLE fenceEvent = nullptr;
-			Core::u64 nextFenceValue = 1;
+			u64 nextFenceValue = 1;
 
 			D3D12_VIEWPORT viewport = {};
 			D3D12_RECT scissorRect = {};
@@ -334,7 +334,7 @@ namespace ENGINE {
 			MeshResource meshes[kMaxMeshes] = {};
 
 			DrawItem drawItems[kMaxDrawItems];
-			Core::u32 drawItemCount = 0;
+			u32 drawItemCount = 0;
 		};
 
 		static RendererState g_render = {};
@@ -342,7 +342,7 @@ namespace ENGINE {
 		/// Descriptor Heap Helpers
 
 		static bool CreateDescriptorHeap(DescriptorHeap* outHeap, D3D12_DESCRIPTOR_HEAP_TYPE type, 
-			Core::u32 capacity, bool shaderVisible, const char* debugName) {
+			u32 capacity, bool shaderVisible, const char* debugName) {
 
 			CORE_ASSERT(outHeap);
 			CORE_ASSERT(capacity > 0);
@@ -375,7 +375,7 @@ namespace ENGINE {
 			CORE_ASSERT(heap.heap);
 			CORE_ASSERT(heap.used < heap.capacity);
 
-			const Core::u32 index = heap.used++;
+			const u32 index = heap.used++;
 
 			Descriptor d = {};
 			d.index = index;
@@ -400,7 +400,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Shader))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxShaders)
 				return nullptr;
 
@@ -429,11 +429,11 @@ namespace ENGINE {
 		}
 
 		static ShaderHandle AllocShaderHandle(RenderHandleSubType type) {
-			for(Core::u32 i = 1; i < kMaxShaders; ++i) {
+			for(u32 i = 1; i < kMaxShaders; ++i) {
 				ShaderResource& s = g_render.shaders[i];
 
 				if(!s.slot.alive) {
-					const Core::u16 gen = s.slot.generation ? s.slot.generation : 1;
+					const u16 gen = s.slot.generation ? s.slot.generation : 1;
 					s = {};
 					s.slot.alive = true;
 					s.slot.generation = gen;
@@ -587,7 +587,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyShaderResource(ShaderResource& s) {
-			Core::u16 nextGen = s.slot.generation + 1;
+			u16 nextGen = s.slot.generation + 1;
 			if(nextGen == 0)
 				nextGen = 1;
 
@@ -597,7 +597,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllShaders() {
-			for(Core::u32 i = 1; i < kMaxShaders; ++i) {
+			for(u32 i = 1; i < kMaxShaders; ++i) {
 				if(g_render.shaders[i].slot.alive)
 					DestroyShaderResource(g_render.shaders[i]);
 			}
@@ -609,7 +609,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Pipeline))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxPipelines)
 				return nullptr;
 
@@ -625,11 +625,11 @@ namespace ENGINE {
 		}
 
 		static PipelineHandle AllocPipelineHandle() {
-			for(Core::u32 i = 1; i < kMaxPipelines; ++i) {
+			for(u32 i = 1; i < kMaxPipelines; ++i) {
 				PipelineResource& p = g_render.pipelines[i];
 
 				if(!p.slot.alive) {
-					const Core::u16 gen = p.slot.generation ? p.slot.generation : 1;
+					const u16 gen = p.slot.generation ? p.slot.generation : 1;
 					p = {};
 					p.slot.alive = true;
 					p.slot.generation = gen;
@@ -640,7 +640,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyPipelineResource(PipelineResource& p) {
-			Core::u16 nextGen = p.slot.generation + 1;
+			u16 nextGen = p.slot.generation + 1;
 			if(nextGen == 0)
 				nextGen = 1;
 
@@ -650,7 +650,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllPipelines() {
-			for(Core::u32 i = 1; i < kMaxPipelines; ++i) {
+			for(u32 i = 1; i < kMaxPipelines; ++i) {
 				if(g_render.pipelines[i].slot.alive)
 					DestroyPipelineResource(g_render.pipelines[i]);
 			}
@@ -750,16 +750,16 @@ namespace ENGINE {
 			}
 		}
 
-		static UINT8 ToD3D12ColorWriteMask(Core::u8 mask) {
+		static UINT8 ToD3D12ColorWriteMask(u8 mask) {
 			UINT8 result = 0;
 
-			if(mask & static_cast<Core::u8>(ColorWriteMask::Red))
+			if(mask & static_cast<u8>(ColorWriteMask::Red))
 				result |= D3D12_COLOR_WRITE_ENABLE_RED;
-			if(mask & static_cast<Core::u8>(ColorWriteMask::Green))
+			if(mask & static_cast<u8>(ColorWriteMask::Green))
 				result |= D3D12_COLOR_WRITE_ENABLE_GREEN;
-			if(mask & static_cast<Core::u8>(ColorWriteMask::Blue))
+			if(mask & static_cast<u8>(ColorWriteMask::Blue))
 				result |= D3D12_COLOR_WRITE_ENABLE_BLUE;
-			if(mask & static_cast<Core::u8>(ColorWriteMask::Alpha))
+			if(mask & static_cast<u8>(ColorWriteMask::Alpha))
 				result |= D3D12_COLOR_WRITE_ENABLE_ALPHA;
 
 			return result;
@@ -819,7 +819,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::PipelineLayout))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxPipelineLayouts)
 				return nullptr;
 
@@ -835,11 +835,11 @@ namespace ENGINE {
 		}
 
 		static PipelineLayoutHandle AllocPipelineLayoutHandle() {
-			for(Core::u32 i = 1; i < kMaxPipelineLayouts; ++i) {
+			for(u32 i = 1; i < kMaxPipelineLayouts; ++i) {
 				PipelineLayoutResource& l = g_render.pipelineLayouts[i];
 
 				if(!l.slot.alive) {
-					const Core::u16 gen = l.slot.generation ? l.slot.generation : 1;
+					const u16 gen = l.slot.generation ? l.slot.generation : 1;
 
 					l = {};
 					l.slot.alive = true;
@@ -859,7 +859,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyPipelineLayoutResource(PipelineLayoutResource& l) {
-			Core::u16 nextGen = l.slot.generation + 1;
+			u16 nextGen = l.slot.generation + 1;
 			if(nextGen == 0)
 				nextGen = 1;
 
@@ -870,7 +870,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllPipelineLayouts() {
-			for(Core::u32 i = 1; i < kMaxPipelineLayouts; ++i) {
+			for(u32 i = 1; i < kMaxPipelineLayouts; ++i) {
 				if(g_render.pipelineLayouts[i].slot.alive)
 					DestroyPipelineLayoutResource(g_render.pipelineLayouts[i]);
 			}
@@ -905,7 +905,7 @@ namespace ENGINE {
 			D3D12_ROOT_PARAMETER params[kMaxPipelineLayoutBindings] = {};
 			D3D12_DESCRIPTOR_RANGE ranges[kMaxPipelineLayoutBindings] = {};
 
-			for(Core::u32 i = 0; i < layoutDesc.bindingCount; ++i) {
+			for(u32 i = 0; i < layoutDesc.bindingCount; ++i) {
 				const PipelineBindingDesc& b = layoutDesc.bindings[i];
 
 				D3D12_ROOT_PARAMETER& p = params[i];
@@ -1040,7 +1040,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Material))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxMaterials)
 				return nullptr;
 
@@ -1056,11 +1056,11 @@ namespace ENGINE {
 		}
 
 		static MaterialHandle AllocMaterialHandle() {
-			for(Core::u32 i = 1; i < kMaxMaterials; ++i) {
+			for(u32 i = 1; i < kMaxMaterials; ++i) {
 				MaterialResource& m = g_render.materials[i];
 
 				if(!m.slot.alive) {
-					const Core::u16 gen = m.slot.generation ? m.slot.generation : 1;
+					const u16 gen = m.slot.generation ? m.slot.generation : 1;
 
 					m = {};
 					m.slot.alive = true;
@@ -1080,15 +1080,15 @@ namespace ENGINE {
 		}
 
 		static void DestroyMaterialResource(MaterialResource& m) {
-			const Core::u16 nextGen = static_cast<Core::u16>(m.slot.generation + 1);
-			const Core::u16 safeNextGen = nextGen == 0 ? 1 : nextGen;
+			const u16 nextGen = static_cast<u16>(m.slot.generation + 1);
+			const u16 safeNextGen = nextGen == 0 ? 1 : nextGen;
 
 			m = {};
 			m.slot.generation = safeNextGen;
 		}
 
 		static void DestroyAllMaterials() {
-			for(Core::u32 i = 1; i < kMaxMaterials; ++i) {
+			for(u32 i = 1; i < kMaxMaterials; ++i) {
 				if(g_render.materials[i].slot.alive)
 					DestroyMaterialResource(g_render.materials[i]);
 			}
@@ -1141,7 +1141,7 @@ namespace ENGINE {
 
 		struct InputLayoutBuildResult {
 			D3D12_INPUT_ELEMENT_DESC elements[16] = {};
-			Core::u32 count = 0;
+			u32 count = 0;
 		};
 
 		static InputLayoutBuildResult BuildInputLayout(const VertexLayoutDesc& layout) {
@@ -1152,7 +1152,7 @@ namespace ENGINE {
 
 			CORE_ASSERT(layout.attributeCount <= 16);
 
-			for(Core::u32 i = 0; i < layout.attributeCount; ++i) {
+			for(u32 i = 0; i < layout.attributeCount; ++i) {
 				const VertexAttributeDesc& a = layout.attributes[i];
 
 				const char* semanticName = ToSemanticName(a.semantic);
@@ -1176,7 +1176,7 @@ namespace ENGINE {
 
 		/// Buffer Helpers
 
-		static Core::u64 AlignUpU64(Core::u64 value, Core::u64 alignment) {
+		static u64 AlignUpU64(u64 value, u64 alignment) {
 			return (value + (alignment - 1)) & ~(alignment - 1);
 		}
 
@@ -1184,7 +1184,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Buffer))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxBuffers)
 				return nullptr;
 
@@ -1207,11 +1207,11 @@ namespace ENGINE {
 		}
 
 		static BufferHandle AllocBufferHandle(RenderHandleSubType type) {
-			for(Core::u32 i = 1; i < kMaxBuffers; ++i) {
+			for(u32 i = 1; i < kMaxBuffers; ++i) {
 				BufferResource& b = g_render.buffers[i];
 
 				if(!b.slot.alive) {
-					const Core::u16 gen = b.slot.generation ? b.slot.generation : 1;
+					const u16 gen = b.slot.generation ? b.slot.generation : 1;
 
 					b = {};
 					b.slot.alive = true;
@@ -1225,7 +1225,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyBufferResource(BufferResource& b) {
-			Core::u16 nextGen = b.slot.generation + 1;
+			u16 nextGen = b.slot.generation + 1;
 			if(nextGen == 0) nextGen = 1;
 
 			if(b.resource) {
@@ -1242,7 +1242,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllBuffers() {
-			for(Core::u32 i = 1; i < kMaxBuffers; ++i) {
+			for(u32 i = 1; i < kMaxBuffers; ++i) {
 				if(g_render.buffers[i].slot.alive)
 					DestroyBufferResource(g_render.buffers[i]);
 			}
@@ -1254,7 +1254,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Mesh))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxMeshes)
 				return nullptr;
 
@@ -1270,11 +1270,11 @@ namespace ENGINE {
 		}
 
 		static MeshHandle AllocMeshHandle() {
-			for(Core::u32 i = 1; i < kMaxMeshes; ++i) {
+			for(u32 i = 1; i < kMaxMeshes; ++i) {
 				MeshResource& m = g_render.meshes[i];
 
 				if(!m.slot.alive) {
-					const Core::u16 gen = m.slot.generation ? m.slot.generation : 1;
+					const u16 gen = m.slot.generation ? m.slot.generation : 1;
 					m = {};
 					m.slot.alive = true;
 					m.slot.generation = gen;
@@ -1285,7 +1285,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyMeshResource(MeshResource& m) {
-			Core::u16 nextGen = m.slot.generation + 1;
+			u16 nextGen = m.slot.generation + 1;
 			if(nextGen == 0) nextGen = 1;
 
 			Render_DestroyBuffer(m.vertexBuffer);
@@ -1299,7 +1299,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllMeshes() {
-			for(Core::u32 i = 1; i < kMaxMeshes; ++i) {
+			for(u32 i = 1; i < kMaxMeshes; ++i) {
 				if(g_render.meshes[i].slot.alive)
 					DestroyMeshResource(g_render.meshes[i]);
 			}
@@ -1311,7 +1311,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Sampler))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxSamplers)
 				return nullptr;
 
@@ -1327,11 +1327,11 @@ namespace ENGINE {
 		}
 
 		static SamplerHandle AllocSamplerHandle() {
-			for(Core::u32 i = 1; i < kMaxSamplers; ++i) {
+			for(u32 i = 1; i < kMaxSamplers; ++i) {
 				SamplerResource& s = g_render.samplers[i];
 
 				if(!s.slot.alive) {
-					const Core::u16 gen = s.slot.generation ? s.slot.generation : 1;
+					const u16 gen = s.slot.generation ? s.slot.generation : 1;
 					s = {};
 					s.slot.alive = true;
 					s.slot.generation = gen;
@@ -1342,8 +1342,8 @@ namespace ENGINE {
 		}
 
 		static void DestroySamplerResource(SamplerResource& s) {
-			const Core::u16 nextGen = static_cast<Core::u16>(s.slot.generation + 1);
-			const Core::u16 safeNextGen = nextGen == 0 ? 1 : nextGen;
+			const u16 nextGen = static_cast<u16>(s.slot.generation + 1);
+			const u16 safeNextGen = nextGen == 0 ? 1 : nextGen;
 
 			// v1 note:
 			// The descriptor slot itself is not recycled yet.
@@ -1353,7 +1353,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllSamplers() {
-			for(Core::u32 i = 1; i < kMaxSamplers; ++i) {
+			for(u32 i = 1; i < kMaxSamplers; ++i) {
 				if(g_render.samplers[i].slot.alive)
 					DestroySamplerResource(g_render.samplers[i]);
 			}
@@ -1430,7 +1430,7 @@ namespace ENGINE {
 			if(!IsRenderHandleType(h, RenderHandleType::Texture))
 				return nullptr;
 
-			const Core::u32 index = GetRenderHandleIndex(h.value);
+			const u32 index = GetRenderHandleIndex(h.value);
 			if(index == 0 || index >= kMaxTextures)
 				return nullptr;
 
@@ -1446,11 +1446,11 @@ namespace ENGINE {
 		}
 
 		static TextureHandle AllocTextureHandle() {
-			for(Core::u32 i = 1; i < kMaxTextures; ++i) {
+			for(u32 i = 1; i < kMaxTextures; ++i) {
 				TextureResource& t = g_render.textures[i];
 
 				if(!t.slot.alive) {
-					const Core::u16 gen = t.slot.generation ? t.slot.generation : 1;
+					const u16 gen = t.slot.generation ? t.slot.generation : 1;
 
 					t = {};
 					t.slot.alive = true;
@@ -1470,8 +1470,8 @@ namespace ENGINE {
 		}
 
 		static void DestroyTextureResource(TextureResource& t) {
-			const Core::u16 nextGen = static_cast<Core::u16>(t.slot.generation + 1);
-			const Core::u16 safeNextGen = nextGen == 0 ? 1 : nextGen;
+			const u16 nextGen = static_cast<u16>(t.slot.generation + 1);
+			const u16 safeNextGen = nextGen == 0 ? 1 : nextGen;
 
 			SafeRelease(t.resource);
 
@@ -1481,7 +1481,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyAllTextures() {
-			for(Core::u32 i = 1; i < kMaxTextures; ++i) {
+			for(u32 i = 1; i < kMaxTextures; ++i) {
 				if(g_render.textures[i].slot.alive)
 					DestroyTextureResource(g_render.textures[i]);
 			}
@@ -1492,7 +1492,7 @@ namespace ENGINE {
 			g_render.defaultMetallicRoughnessTexture = {};
 		}
 
-		static Core::u32 BytesPerPixel(TextureFormat fmt) {
+		static u32 BytesPerPixel(TextureFormat fmt) {
 			switch(fmt) {
 				case TextureFormat::RGBA8_UNORM:
 				case TextureFormat::BGRA8_UNORM:
@@ -1508,7 +1508,7 @@ namespace ENGINE {
 
 		///
 		
-		static void WaitForFenceValue(Core::u64 value) {
+		static void WaitForFenceValue(u64 value) {
 			CORE_ASSERT(g_render.frameFence);
 			CORE_ASSERT(g_render.fenceEvent);
 
@@ -1531,7 +1531,7 @@ namespace ENGINE {
 			CORE_ASSERT(g_render.cmdQueue);
 			CORE_ASSERT(g_render.frameFence);
 
-			const Core::u64 value = g_render.nextFenceValue++;
+			const u64 value = g_render.nextFenceValue++;
 			g_render.cmdQueue->Signal(g_render.frameFence, value);
 			WaitForFenceValue(value);
 		}
@@ -1663,7 +1663,7 @@ namespace ENGINE {
 				&swapchain1);
 
 			if(FAILED(hr)) {
-				CORE_LOG_ERROR("[Render/D3D12] CreateSwapChainForHwnd failed (hr=0x%08X)", (Core::u32)hr);
+				CORE_LOG_ERROR("[Render/D3D12] CreateSwapChainForHwnd failed (hr=0x%08X)", (u32)hr);
 				return false;
 			}
 
@@ -1671,7 +1671,7 @@ namespace ENGINE {
 			swapchain1->Release();
 
 			if(FAILED(qiHr)) {
-				CORE_LOG_ERROR("[Render/D3D12] Swapchain QueryInterface failed (hr=0x%08X)", (Core::u32)qiHr);
+				CORE_LOG_ERROR("[Render/D3D12] Swapchain QueryInterface failed (hr=0x%08X)", (u32)qiHr);
 				return false;
 			}
 
@@ -1718,7 +1718,7 @@ namespace ENGINE {
 		static bool CreateBackBuffers() {
 			CORE_ASSERT(g_render.device);
 
-			for(Core::u32 i = 0; i < g_render.backBufferCount; ++i) {
+			for(u32 i = 0; i < g_render.backBufferCount; ++i) {
 				FrameContext& frame = g_render.frames[i];
 				DX12_TRY(g_render.swapchain->GetBuffer(i, IID_PPV_ARGS(&frame.backBuffer)));
 				frame.rtv = AllocDescriptor(g_render.rtvHeap);
@@ -1783,7 +1783,7 @@ namespace ENGINE {
 		}
 
 		static void DestroyBackBuffers() {
-			for(Core::u32 i = 0; i < g_render.backBufferCount; ++i)
+			for(u32 i = 0; i < g_render.backBufferCount; ++i)
 				SafeRelease(g_render.frames[i].backBuffer);
 		}
 
@@ -1792,7 +1792,7 @@ namespace ENGINE {
 		}
 
 		static bool CreateCommandObjects() {
-			for(Core::u32 i = 0; i < g_render.backBufferCount; ++i) {
+			for(u32 i = 0; i < g_render.backBufferCount; ++i) {
 				DX12_TRY(g_render.device->CreateCommandAllocator(
 					D3D12_COMMAND_LIST_TYPE_DIRECT,
 					IID_PPV_ARGS(&g_render.frames[i].cmdAllocator)));
@@ -1849,13 +1849,13 @@ namespace ENGINE {
 		}
 
 		static bool CreateDefaultTextures()   {
-			const Core::u8 whitePixel[4] = { 255, 255, 255, 255 };
-			const Core::u8 blackPixel[4] = { 0, 0, 0, 255 };
-			const Core::u8 flatNormalPixel[4] = { 128, 128, 255, 255 };
-			const Core::u8 metallicRoughnessPixel[4] = { 255, 255, 0, 255 };
+			const u8 whitePixel[4] = { 255, 255, 255, 255 };
+			const u8 blackPixel[4] = { 0, 0, 0, 255 };
+			const u8 flatNormalPixel[4] = { 128, 128, 255, 255 };
+			const u8 metallicRoughnessPixel[4] = { 255, 255, 0, 255 };
 			
 
-			auto CreateDefaultTexture = [](const void* data, Core::u32 size, const char* name) -> TextureHandle {
+			auto CreateDefaultTexture = [](const void* data, u32 size, const char* name) -> TextureHandle {
 				TextureDesc desc = MakeTexture2DDesc(1, 1, TextureFormat::RGBA8_UNORM, data, size, name);
 				return Render_CreateTexture2D(desc);
 			};
@@ -1881,22 +1881,22 @@ namespace ENGINE {
 
 		//////////////////////////////
 
-		static bool UploadTexture2DData(ID3D12Resource* dst, Core::u32 width, Core::u32 height, TextureFormat format, const void* data, Core::u64 dataSize) {
+		static bool UploadTexture2DData(ID3D12Resource* dst, u32 width, u32 height, TextureFormat format, const void* data, u64 dataSize) {
 			CORE_ASSERT(dst);
 			CORE_ASSERT(data);
 			CORE_ASSERT(width > 0);
 			CORE_ASSERT(height > 0);
 
 			const DXGI_FORMAT dxgiFormat = ToDXGIFormat(format);
-			const Core::u32 bpp = BytesPerPixel(format);
+			const u32 bpp = BytesPerPixel(format);
 
 			if(dxgiFormat == DXGI_FORMAT_UNKNOWN || bpp == 0) {
 				CORE_LOG_ERROR("[Render/D3D12] UploadTexture2DData failed: unsupported format");
 				return false;
 			}
 
-			const Core::u64 rowPitch = static_cast<Core::u64>(width) * bpp;
-			const Core::u64 expectedSize = rowPitch * height;
+			const u64 rowPitch = static_cast<u64>(width) * bpp;
+			const u64 expectedSize = rowPitch * height;
 
 			if(dataSize < expectedSize) {
 				CORE_LOG_ERROR("[Render/D3D12] UploadTexture2DData failed: initial data too small");
@@ -1942,7 +1942,7 @@ namespace ENGINE {
 				return false;
 			}
 
-			Core::u8* mapped = nullptr;
+			u8* mapped = nullptr;
 			D3D12_RANGE readRange = { 0, 0 };
 
 			const HRESULT mapHr = upload->Map(0, &readRange, reinterpret_cast<void**>(&mapped));
@@ -1952,13 +1952,13 @@ namespace ENGINE {
 				return false;
 			}
 
-			const Core::u8* src = static_cast<const Core::u8*>(data);
-			Core::u8* dstBytes = mapped + layout.Offset;
+			const u8* src = static_cast<const u8*>(data);
+			u8* dstBytes = mapped + layout.Offset;
 
-			for(Core::u32 y = 0; y < height; ++y) {
+			for(u32 y = 0; y < height; ++y) {
 				std::memcpy(
-					dstBytes + static_cast<Core::u64>(y) * layout.Footprint.RowPitch,
-					src + static_cast<Core::u64>(y) * rowPitch,
+					dstBytes + static_cast<u64>(y) * layout.Footprint.RowPitch,
+					src + static_cast<u64>(y) * rowPitch,
 					static_cast<size_t>(rowPitch));
 			}
 
@@ -2005,7 +2005,7 @@ namespace ENGINE {
 			ID3D12CommandList* lists[] = { g_render.cmdList };
 			g_render.cmdQueue->ExecuteCommandLists(1, lists);
 
-			const Core::u64 signalValue = g_render.nextFenceValue++;
+			const u64 signalValue = g_render.nextFenceValue++;
 			DX12_CHECK(g_render.cmdQueue->Signal(g_render.frameFence, signalValue));
 			WaitForFenceValue(signalValue);
 
@@ -2013,7 +2013,7 @@ namespace ENGINE {
 			return true;
 		}
 
-		static bool UploadGPUReadOnlyBufferData(ID3D12Resource* dstResource, const void* data, Core::u64 size) {
+		static bool UploadGPUReadOnlyBufferData(ID3D12Resource* dstResource, const void* data, u64 size) {
 			CORE_ASSERT(dstResource);
 			CORE_ASSERT(data);
 			CORE_ASSERT(size > 0);
@@ -2092,7 +2092,7 @@ namespace ENGINE {
 			ID3D12CommandList* lists[] = { g_render.cmdList };
 			g_render.cmdQueue->ExecuteCommandLists(1, lists);
 
-			const Core::u64 signalValue = g_render.nextFenceValue++;
+			const u64 signalValue = g_render.nextFenceValue++;
 			DX12_CHECK(g_render.cmdQueue->Signal(g_render.frameFence, signalValue));
 			WaitForFenceValue(signalValue);
 
@@ -2130,12 +2130,12 @@ namespace ENGINE {
 			heap.used = 0;
 		}
 
-		static Descriptor AllocDescriptorBlock(DescriptorHeap& heap, Core::u32 count) {
+		static Descriptor AllocDescriptorBlock(DescriptorHeap& heap, u32 count) {
 			CORE_ASSERT(heap.heap);
 			CORE_ASSERT(count > 0);
 			CORE_ASSERT(heap.used + count <= heap.capacity);
 
-			const Core::u32 startIndex = heap.used;
+			const u32 startIndex = heap.used;
 			heap.used += count;
 
 			Descriptor d = {};
@@ -2212,14 +2212,14 @@ namespace ENGINE {
 		return a.handle.value == b.handle.value && a.offset == b.offset;
 	}
 
-	static Core::u64 MakeDrawSortKey(const DrawItem& item) {
+	static u64 MakeDrawSortKey(const DrawItem& item) {
 		MaterialResource* mat = GetMaterialResource(item.material);
 		if(!mat)
 			return 0;
 
-		const Core::u64 pipelineIndex = static_cast<Core::u64>(GetRenderHandleIndex(mat->pipeline.value));
-		const Core::u64 materialIndex = static_cast<Core::u64>(GetRenderHandleIndex(item.material.value));
-		const Core::u64 meshIndex = static_cast<Core::u64>(GetRenderHandleIndex(item.mesh.value));
+		const u64 pipelineIndex = static_cast<u64>(GetRenderHandleIndex(mat->pipeline.value));
+		const u64 materialIndex = static_cast<u64>(GetRenderHandleIndex(item.material.value));
+		const u64 meshIndex = static_cast<u64>(GetRenderHandleIndex(item.mesh.value));
 
 		// 16 bits each for now:
 		// pipeline -> material -> mesh
@@ -2233,9 +2233,9 @@ namespace ENGINE {
 		MaterialHandle boundMaterial = {};
 		UniformBinding boundMaterialUniform = {};
 
-		Core::IntroSort(g_render.drawItems, g_render.drawItemCount);
+		Algorithm::IntroSort(g_render.drawItems, g_render.drawItemCount);
 
-		for(Core::u32 i = 0; i < g_render.drawItemCount; ++i) {
+		for(u32 i = 0; i < g_render.drawItemCount; ++i) {
 			const DrawItem& item = g_render.drawItems[i];
 
 			MaterialResource* mat = GetMaterialResource(item.material);
@@ -2371,7 +2371,7 @@ namespace ENGINE {
 		DestroyBackBuffers();
 		DestroyDepthBuffer();
 
-		for(Core::u32 i = 0; i < kMaxFramesInFlight; ++i) {
+		for(u32 i = 0; i < kMaxFramesInFlight; ++i) {
 			SafeRelease(g_render.frames[i].cmdAllocator);
 			g_render.frames[i].fenceValue = 0;
 		}
@@ -2472,7 +2472,7 @@ namespace ENGINE {
 	void Render_BeginFrame() {
 		CORE_ASSERT(g_render.initialized);
 
-		for(Core::u32 i = 1; i < kMaxBuffers; ++i) {
+		for(u32 i = 1; i < kMaxBuffers; ++i) {
 			BufferResource& b = g_render.buffers[i];
 
 			if(!b.slot.alive)
@@ -2527,7 +2527,7 @@ namespace ENGINE {
 		ID3D12CommandList* commandLists[] = { g_render.cmdList };
 		g_render.cmdQueue->ExecuteCommandLists(1, commandLists);
 
-		const Core::u64 signalValue = g_render.nextFenceValue++;
+		const u64 signalValue = g_render.nextFenceValue++;
 		DX12_CHECK(g_render.cmdQueue->Signal(g_render.frameFence, signalValue));
 
 		frame.fenceValue = signalValue;
@@ -2542,7 +2542,7 @@ namespace ENGINE {
 		DX12_CHECK(g_render.swapchain->Present(syncInterval, presentFlags));
 	}
 
-	void Render_Resize(Core::u32 width, Core::u32 height) {
+	void Render_Resize(u32 width, u32 height) {
 		if(!g_render.initialized)
 			return;
 
@@ -2559,7 +2559,7 @@ namespace ENGINE {
 		ResetDescriptorHeapLinear(g_render.rtvHeap);
 		ResetDescriptorHeapLinear(g_render.dsvHeap);
 
-		for(Core::u32 i = 0; i < g_render.backBufferCount; ++i)
+		for(u32 i = 0; i < g_render.backBufferCount; ++i)
 			g_render.frames[i].fenceValue = 0;
 
 		g_render.width = width;
@@ -2587,11 +2587,11 @@ namespace ENGINE {
 		CORE_LOG_INFO("[Render/D3D12] Resize complete: %ux%u", g_render.width, g_render.height);
 	}
 
-	Core::u32 Render_GetWidth() {
+	u32 Render_GetWidth() {
 		return g_render.width;
 	}
 
-	Core::u32 Render_GetHeight() {
+	u32 Render_GetHeight() {
 		return g_render.height;
 	}
 
@@ -2678,7 +2678,7 @@ namespace ENGINE {
 
 	/// buffers
 
-	bool Render_UpdateBuffer(BufferHandle handle, const void* data, Core::u64 size, Core::u64 offset) {
+	bool Render_UpdateBuffer(BufferHandle handle, const void* data, u64 size, u64 offset) {
 		BufferResource* b = GetBufferResource(handle);
 		if(!b) {
 			CORE_LOG_ERROR("[Render] UpdateBuffer failed: invalid handle");
@@ -2705,7 +2705,7 @@ namespace ENGINE {
 			return false;
 		}
 
-		std::memcpy(static_cast<Core::u8*>(b->mapped) + offset, data, static_cast<size_t>(size));
+		std::memcpy(static_cast<u8*>(b->mapped) + offset, data, static_cast<size_t>(size));
 		return true;
 	}
 
@@ -2759,7 +2759,7 @@ namespace ENGINE {
 			return {};
 		}
 
-		const Core::u32 index = GetRenderHandleIndex(handle.value);
+		const u32 index = GetRenderHandleIndex(handle.value);
 		BufferResource& b = g_render.buffers[index];
 
 		b.usage = desc.usage;
@@ -2872,7 +2872,7 @@ namespace ENGINE {
 		DestroyBufferResource(*b);
 	}
 
-	UniformBinding Render_UploadUniformBufferData(BufferHandle handle, const void* data, Core::u64 size) {
+	UniformBinding Render_UploadUniformBufferData(BufferHandle handle, const void* data, u64 size) {
 		if(!data || size == 0) {
 			CORE_LOG_ERROR("[Render] UploadUniformData failed: invalid data or size");
 			return {};
@@ -2899,15 +2899,15 @@ namespace ENGINE {
 			return {};
 		}
 
-		const Core::u64 alignedSize = AlignUpU64(size, 256);
-		const Core::u64 offset = AlignUpU64(b->uploadOffset, 256);
+		const u64 alignedSize = AlignUpU64(size, 256);
+		const u64 offset = AlignUpU64(b->uploadOffset, 256);
 
 		if(offset > b->size || alignedSize > b->size - offset) {
 			CORE_LOG_ERROR("[Render] UploadUniformData failed: buffer transient space exhausted");
 			return {};
 		}
 
-		std::memcpy(static_cast<Core::u8*>(b->mapped) + offset, data, static_cast<size_t>(size));
+		std::memcpy(static_cast<u8*>(b->mapped) + offset, data, static_cast<size_t>(size));
 
 		b->uploadOffset = offset + alignedSize;
 
@@ -2952,7 +2952,7 @@ namespace ENGINE {
 			return {};
 		}
 
-		for(Core::u32 i = 0; i < desc.bindingCount; ++i) {
+		for(u32 i = 0; i < desc.bindingCount; ++i) {
 			const PipelineBindingDesc& b = desc.bindings[i];
 
 			if(!ValidatePipelineBindingUsage(b)) {
@@ -3228,7 +3228,7 @@ namespace ENGINE {
 			}
 		}
 
-		for(Core::u32 i = 0; i < kMaterialTextureSlotCount; ++i) {
+		for(u32 i = 0; i < kMaterialTextureSlotCount; ++i) {
 			if(desc.textures[i].value != 0) {
 				m.textures[i] = desc.textures[i];
 			}
@@ -3266,7 +3266,7 @@ namespace ENGINE {
 
 		m.materialTextureTable = AllocDescriptorBlock(g_render.cbvSrvUavHeap, kMaterialTextureSlotCount);
 
-		for(Core::u32 i = 0; i < kMaterialTextureSlotCount; ++i) {
+		for(u32 i = 0; i < kMaterialTextureSlotCount; ++i) {
 			TextureResource* tex = GetTextureResource(m.textures[i]);
 			CORE_ASSERT(tex);
 
@@ -3282,7 +3282,7 @@ namespace ENGINE {
 
 		m.materialSamplerTable = AllocDescriptorBlock(g_render.samplerHeap, 1);
 
-		SamplerResource* sampler = GetSamplerResource(m.samplers[static_cast<Core::u32>(MaterialTextureSlot::BaseColor)]);
+		SamplerResource* sampler = GetSamplerResource(m.samplers[static_cast<u32>(MaterialTextureSlot::BaseColor)]);
 
 		CORE_ASSERT(sampler);
 
@@ -3330,7 +3330,7 @@ namespace ENGINE {
 		m.topology = desc.topology;
 		m.vertexLayout = desc.vertexLayout;
 
-		const Core::u64 vbSize = static_cast<Core::u64>(desc.vertexCount) * static_cast<Core::u64>(desc.vertexStride);
+		const u64 vbSize = static_cast<u64>(desc.vertexCount) * static_cast<u64>(desc.vertexStride);
 		m.vertexBuffer = Render_CreateBuffer(MakeVertexBufferDesc(vbSize, desc.vertexData, desc.debugName ? desc.debugName : "MeshVB"));
 
 		if(m.vertexBuffer.value == 0) {
@@ -3340,7 +3340,7 @@ namespace ENGINE {
 		}
 
 		if(desc.indexData && desc.indexCount > 0) {
-			Core::u32 indexStride = 0;
+			u32 indexStride = 0;
 			switch(desc.indexFormat) {
 				case IndexFormat::UInt16: indexStride = 2; break;
 				case IndexFormat::UInt32: indexStride = 4; break;
@@ -3350,7 +3350,7 @@ namespace ENGINE {
 					return {};
 			}
 
-			const Core::u64 ibSize = static_cast<Core::u64>(desc.indexCount) * static_cast<Core::u64>(indexStride);
+			const u64 ibSize = static_cast<u64>(desc.indexCount) * static_cast<u64>(indexStride);
 			m.indexBuffer = Render_CreateBuffer(MakeIndexBufferDesc(ibSize, desc.indexData, "MeshIB"));
 
 			if(m.indexBuffer.value == 0) {

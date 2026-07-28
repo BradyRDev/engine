@@ -3,10 +3,10 @@ add_library(engine_platform STATIC)
 
 target_sources(engine_platform
   PRIVATE
-    "src/win32/platform_win32.cpp"
-    "src/win32/debug_console_win32.cpp"
-    "src/win32/input_win32.cpp"
-    "src/win32/input_xinput.cpp"
+    "src/windows/platform_win32.cpp"
+    "src/windows/debug_console_win32.cpp"
+    "src/windows/input_win32.cpp"
+    "src/windows/input_xinput.cpp"
   PUBLIC
     "inc/engine_platform/platform.h" 
     "inc/engine_platform/debug_console.h"

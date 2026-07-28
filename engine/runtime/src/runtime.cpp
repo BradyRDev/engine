@@ -56,7 +56,7 @@ namespace ENGINE {
         }
     }
 
-    void Runtime::requestQuit(Core::i32 exitCode) {
+    void Runtime::requestQuit(i32 exitCode) {
         this->m_quitRequested = true;
         this->m_quitCode = exitCode;
     }
@@ -167,7 +167,7 @@ namespace ENGINE {
 
         // Ensure shutdown callbacks run even if we early-exit
         stack.push([this] {
-            for(Core::u64 i = this->m_shutdowns.size(); i-- > 0; ) {
+            for(u64 i = this->m_shutdowns.size(); i-- > 0; ) {
                 const auto& cb = this->m_shutdowns[i];
                 cb.fn(cb.user);
             }
@@ -176,7 +176,7 @@ namespace ENGINE {
         this->m_clock.init();
 
         // Init callbacks (user systems)
-        for(Core::u64 i = 0; i < this->m_inits.size(); ++i) {
+        for(u64 i = 0; i < this->m_inits.size(); ++i) {
             const auto& cb = this->m_inits[i];
             if(!cb.fn(cb.user)) {
                 CORE_LOG_ERROR("Runtime init callback failed.");
@@ -214,8 +214,8 @@ namespace ENGINE {
             PLATFORM::InputPollControllers();
 
             if(PLATFORM::WasResized(this->m_window)) {
-                const Core::u32 newWidth = PLATFORM::Width(this->m_window);
-                const Core::u32 newHeight = PLATFORM::Height(this->m_window);
+                const u32 newWidth = PLATFORM::Width(this->m_window);
+                const u32 newHeight = PLATFORM::Height(this->m_window);
 
                 if(newWidth > 0 && newHeight > 0)
                     ENGINE::Render_Resize(newWidth, newHeight);
@@ -224,7 +224,7 @@ namespace ENGINE {
             }
 
             // 3) Time step
-            Core::f64 dt = this->m_clock.tick();
+            f64 dt = this->m_clock.tick();
             if(dt > this->m_desc.config.maxDeltaSeconds)
                 dt = this->m_desc.config.maxDeltaSeconds;
 

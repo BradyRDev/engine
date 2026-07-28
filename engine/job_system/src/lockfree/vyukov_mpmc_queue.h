@@ -26,23 +26,23 @@ namespace ENGINE {
     // ------------------------------------------------------------
 
     struct alignas(Core::kCacheLineBytes) MPMCQueueCell {
-        std::atomic<Core::u64> seq;
+        std::atomic<u64> seq;
         Job data;
     };
 
     struct alignas(Core::kCacheLineBytes) MPMCQueue {
-        Core::u32 capacity = 0;  // power-of-two
-        Core::u32 mask = 0;      // capacity - 1
+        u32 capacity = 0;  // power-of-two
+        u32 mask = 0;      // capacity - 1
 
         MPMCQueueCell* cells = nullptr;
         Core::Allocator* alloc = nullptr;
 
         // Separate hot atomics onto their own cache lines to reduce false sharing.
-        alignas(Core::kCacheLineBytes) std::atomic<Core::u64> enqueuePos{ 0 };
-        alignas(Core::kCacheLineBytes) std::atomic<Core::u64> dequeuePos{ 0 };
+        alignas(Core::kCacheLineBytes) std::atomic<u64> enqueuePos{ 0 };
+        alignas(Core::kCacheLineBytes) std::atomic<u64> dequeuePos{ 0 };
     };
 
-    inline bool MPMCQueue_Init(MPMCQueue& q, Core::Allocator* alloc, Core::u32 capacity) {
+    inline bool MPMCQueue_Init(MPMCQueue& q, Core::Allocator* alloc, u32 capacity) {
         if(!alloc) 
             alloc = Core::GetDefaultAllocator();
 
@@ -63,8 +63,8 @@ namespace ENGINE {
 
         // Initialize sequence numbers.
         // For an empty queue, cell[i].seq = i.
-        for(Core::u32 i = 0; i < q.capacity; ++i) {
-            q.cells[i].seq.store((Core::u64)i, std::memory_order_relaxed);
+        for(u32 i = 0; i < q.capacity; ++i) {
+            q.cells[i].seq.store((u64)i, std::memory_order_relaxed);
             // Job doesn't need initialization; written before publishing seq for enqueue.
         }
 
@@ -94,11 +94,11 @@ namespace ENGINE {
         Core::SpinWait sw;
 
         for(;;) {
-            Core::u64 pos = q.enqueuePos.load(std::memory_order_relaxed);
-            MPMCQueueCell* cell = &q.cells[(Core::u32)(pos & q.mask)];
+            u64 pos = q.enqueuePos.load(std::memory_order_relaxed);
+            MPMCQueueCell* cell = &q.cells[(u32)(pos & q.mask)];
 
-            Core::u64 seq = cell->seq.load(std::memory_order_acquire);
-            Core::i64 diff = (Core::i64)seq - (Core::i64)pos;
+            u64 seq = cell->seq.load(std::memory_order_acquire);
+            i64 diff = (i64)seq - (i64)pos;
 
             if(diff == 0) {
                 // Slot is available; try to claim it by advancing enqueuePos.
@@ -134,11 +134,11 @@ namespace ENGINE {
         Core::SpinWait sw;
 
         for(;;) {
-            Core::u64 pos = q.dequeuePos.load(std::memory_order_relaxed);
-            MPMCQueueCell* cell = &q.cells[(Core::u32)(pos & q.mask)];
+            u64 pos = q.dequeuePos.load(std::memory_order_relaxed);
+            MPMCQueueCell* cell = &q.cells[(u32)(pos & q.mask)];
 
-            Core::u64 seq = cell->seq.load(std::memory_order_acquire);
-            Core::i64 diff = (Core::i64)seq - (Core::i64)(pos + 1);
+            u64 seq = cell->seq.load(std::memory_order_acquire);
+            i64 diff = (i64)seq - (i64)(pos + 1);
 
             if(diff == 0) {
                 // Slot is ready; try to claim it by advancing dequeuePos.
@@ -149,7 +149,7 @@ namespace ENGINE {
 
                     // We own this slot now. Read data, then mark slot free for next cycle.
                     outJob = cell->data;
-                    cell->seq.store(pos + (Core::u64)q.capacity, std::memory_order_release);
+                    cell->seq.store(pos + (u64)q.capacity, std::memory_order_release);
                     return true;
                 }
                 // CAS failed; retry

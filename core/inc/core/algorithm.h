@@ -3,7 +3,7 @@
 
 #include <core/types.h>
 
-namespace Core {
+namespace Algorithm {
 
     //-----------------------------------------------------------------------------
     // Helpers
