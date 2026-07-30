@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace WM {
+namespace Font {
     struct FontFile {
         uint8_t* data = nullptr;
         uint64_t size = 0;

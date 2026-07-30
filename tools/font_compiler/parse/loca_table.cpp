@@ -5,7 +5,7 @@
 
 #include <utility>
 
-namespace WM {
+namespace Font {
 
 	bool FontLocaTable_Parse(
 		const u8* fileData,

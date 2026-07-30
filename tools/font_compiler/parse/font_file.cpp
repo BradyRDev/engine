@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace WM {
+namespace Font {
 
     static bool EndsWithIgnoreCase(const char* str, const char* suffix) {
         if(!str || !suffix)

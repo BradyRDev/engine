@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace WM {
+namespace Font {
 
     struct FontHeadTable {
         uint32_t version = 0;

@@ -1,53 +1,73 @@
-#include "font_compiler.h"
+#include <font_compiler/font_compiler.h>
+#include <tool_core/tool_cmd_line.h>
+
 #include "font_types.h"
 #include "font_file.h"
 #include "font_parser.h"
 #include "font_endian.h"
 
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 
-namespace WM {
+namespace Font {
+
     struct FontCompileSettings {
         int pixelSize = 32;
         const char* charset = "ascii";
     };
 
-    static bool ParseFontOptions(const AssetCompileDesc& desc, FontCompileSettings* outSettings) {
-        if(!outSettings)
+    static bool ParseFontOptions(const Tool::AssetCompileDesc& desc, FontCompileSettings* outSettings) {
+        if(outSettings == nullptr || desc.cmdLine == nullptr) {
             return false;
+        }
 
         *outSettings = {};
         outSettings->pixelSize = 32;
         outSettings->charset = "ascii";
 
-        for(int i = 0; i < desc.argc; ++i) {
-            const char* arg = desc.argv[i];
+        const Tool::ToolCmdLine& commandLine = *desc.cmdLine;
 
-            if(std::strcmp(arg, "--size") == 0) {
-                if(i + 1 >= desc.argc) {
+        for(int i = 0; i < commandLine.optionCount; ++i) {
+            const char* option = commandLine.options[i];
+
+            if(std::strcmp(option, "--size") == 0) {
+                if(i + 1 >= commandLine.optionCount) {
                     std::printf("Font error: --size requires a value.\n");
                     return false;
                 }
 
-                outSettings->pixelSize = std::atoi(desc.argv[++i]);
+                if(!commandLine.GetOptionInt(
+                    "--size",
+                    &outSettings->pixelSize)) {
+                    std::printf("Font error: --size requires a valid integer.\n");
+                    return false;
+                }
 
-                if(outSettings->pixelSize <= 0 || outSettings->pixelSize > 512) {
+                if(outSettings->pixelSize <= 0 ||
+                    outSettings->pixelSize > 512) {
                     std::printf("Font error: invalid font size. Expected 1-512.\n");
                     return false;
                 }
+
+                ++i;
             }
-            else if(std::strcmp(arg, "--charset") == 0) {
-                if(i + 1 >= desc.argc) {
+            else if(std::strcmp(option, "--charset") == 0) {
+                if(i + 1 >= commandLine.optionCount) {
                     std::printf("Font error: --charset requires a value.\n");
                     return false;
                 }
 
-                outSettings->charset = desc.argv[++i];
+                outSettings->charset = commandLine.GetOptionValue("--charset");
+
+                if(outSettings->charset == nullptr) {
+                    std::printf("Font error: --charset requires a value.\n");
+                    return false;
+                }
+
+                ++i;
             }
             else {
-                std::printf("Font error: unknown option: %s\n", arg);
+                std::printf("Font error: unknown option: %s\n", option);
                 return false;
             }
         }
@@ -55,7 +75,7 @@ namespace WM {
         return true;
     }
 
-    static bool FontCompiler_Compile(const AssetCompileDesc& desc) {
+    static bool FontCompiler_Compile(const Tool::AssetCompileDesc& desc) {
         std::printf("War Machine Font Compiler\n");
 
         FontCompileSettings settings = {};
@@ -174,8 +194,8 @@ namespace WM {
         return true;
     }
 
-    AssetCompiler FontCompiler_Create() {
-        AssetCompiler compiler = {};
+    Tool::AssetCompiler FontCompiler_Create() {
+        Tool::AssetCompiler compiler = {};
         compiler.name = "font";
         compiler.Compile = FontCompiler_Compile;
         return compiler;

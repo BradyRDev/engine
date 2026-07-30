@@ -6,7 +6,7 @@
 
 #include "font_types.h"
 
-namespace WM {
+namespace Font {
 
 	struct FontLocaTable {
 		// Normalized byte offsets relative to the beginning of the glyf table.

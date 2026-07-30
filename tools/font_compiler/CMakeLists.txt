@@ -1,23 +1,59 @@
-add_library(wm_font_compiler STATIC
-    "font_compiler.h"
-    "font_compiler.cpp"
-    "font_file.h" 
-    "font_file.cpp"
-    "font_parser.h"
-    "font_parser.cpp" 
-    "head_table.h"
-    "head_table.cpp"
-    "font_types.h"
-    "font_endian.h"
-    "maxp_table.h" 
-    "maxp_table.cpp"
-    "loca_table.h"
-    "loca_table.cpp"
+add_library(font_compiler STATIC)
+
+target_sources(font_compiler
+    PRIVATE
+        "src/font_compiler.cpp"
+
+        "parse/font_endian.h"
+        "parse/font_file.h"
+        "parse/font_file.cpp"
+        "parse/font_parser.h"
+        "parse/font_parser.cpp"
+        "parse/font_types.h"
+        "parse/head_table.h"
+        "parse/head_table.cpp"
+        "parse/maxp_table.h"
+        "parse/maxp_table.cpp"
+        "parse/loca_table.h"
+        "parse/loca_table.cpp"
+
+    PUBLIC
+        "inc/font_compiler/font_compiler.h"
 )
 
-target_compile_features(wm_font_compiler PUBLIC cxx_std_20)
+target_compile_features(font_compiler PUBLIC cxx_std_20)
 
-target_link_libraries(wm_font_compiler
+target_include_directories(font_compiler
     PUBLIC
-    wm_tool_core
+        "${CMAKE_CURRENT_SOURCE_DIR}/inc"
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/parse"
+)
+
+target_link_libraries(font_compiler
+    PUBLIC
+        tool_core
+)
+
+source_group("Public" FILES
+    "inc/font_compiler/font_compiler.h"
+)
+
+source_group("Source" FILES
+    "src/font_compiler.cpp"
+)
+
+source_group("Parse" FILES
+    "parse/font_endian.h"
+    "parse/font_file.h"
+    "parse/font_file.cpp"
+    "parse/font_parser.h"
+    "parse/font_parser.cpp"
+    "parse/font_types.h"
+    "parse/head_table.h"
+    "parse/head_table.cpp"
+    "parse/maxp_table.h"
+    "parse/maxp_table.cpp"
+    "parse/loca_table.h"
+    "parse/loca_table.cpp"
 )

@@ -3,7 +3,7 @@
 
 #include <cstdio>
 
-namespace WM {
+namespace Font {
 
     const char* FontMaxpVersion_ToString(
         FontMaxpVersion version) {

@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace WM {
+namespace Font {
 
     enum class FontMaxpVersion {
         Unknown,

@@ -6,8 +6,8 @@ target_compile_features(wm_assetc PRIVATE cxx_std_20)
 
 target_link_libraries(wm_assetc
     PRIVATE
-    wm_tool_core
-    wm_font_compiler
+    tool_core
+    font_compiler
 )
 
 set_target_properties(wm_assetc PROPERTIES

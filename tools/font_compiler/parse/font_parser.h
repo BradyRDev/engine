@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-namespace WM {
+namespace Font {
 
     struct FontParseResult {
         FontType type = FontType::Unknown;

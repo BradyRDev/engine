@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace WM {
+namespace Font {
 
     constexpr uint32_t kMaxTables = 256;
 

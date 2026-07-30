@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 
-namespace WM {
+namespace Font {
 
     constexpr uint32_t kHeadTable_MinSize = 54;
     constexpr uint32_t kHeadTable_Magic = 0x5F0F3CF5;
