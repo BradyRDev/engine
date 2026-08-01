@@ -1,5 +1,5 @@
-#ifndef WM_FONT_ENDIAN_H_
-#define WM_FONT_ENDIAN_H_
+#ifndef FONT_ENDIAN_H_
+#define FONT_ENDIAN_H_
 
 #include <cstdint>
 

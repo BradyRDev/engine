@@ -63,15 +63,15 @@ namespace Font {
             return false;
         }
 
-        constexpr uint64_t MaxFontFileSize = 64ull * 1024ull * 1024ull;
+        constexpr u64 MaxFontFileSize = 64ull * 1024ull * 1024ull;
 
-        if((uint64_t)fileSize > MaxFontFileSize) {
+        if((u64)fileSize > MaxFontFileSize) {
             std::printf("Font error: file too large.\n");
             fclose(file);
             return false;
         }
 
-        uint8_t* data = (uint8_t*)std::malloc((size_t)fileSize);
+        u8* data = (u8*)std::malloc((size_t)fileSize);
 
         if(!data) {
             std::printf("Font error: failed to allocate memory.\n");
@@ -89,7 +89,7 @@ namespace Font {
         }
 
         outFont->data = data;
-        outFont->size = (uint64_t)fileSize;
+        outFont->size = (u64)fileSize;
 
         return true;
     }

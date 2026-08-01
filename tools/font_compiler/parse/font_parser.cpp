@@ -1,33 +1,40 @@
 #include "font_parser.h"
 #include "font_endian.h"
 
+#include <core/types.h>
+
+#include "head_table.h"
+#include "maxp_table.h"
+#include "cmap_table.h"
+#include "hhea_table.h"
+#include "hmtx_table.h"
+#include "loca_table.h"
+#include "glyf_table.h"
+
 #include <cstdio>
+#include <utility>
 
 namespace Font {
 
-    inline uint32_t Font_MakeTag(char a, char b, char c, char d) {
-        return (uint32_t(uint8_t(a)) << 24) | (uint32_t(uint8_t(b)) << 16) | (uint32_t(uint8_t(c)) << 8) | uint32_t(uint8_t(d));
-    }
-
-    static FontType FontParser_DetectType(uint32_t scalerType) {
+    static FontType FontParser_DetectType(u32 scalerType) {
         if(scalerType == 0x00010000)
             return FontType::TrueType;
 
-        if(scalerType == Font_MakeTag('O', 'T', 'T', 'O'))
+        if(scalerType == MakeTag('O', 'T', 'T', 'O'))
             return FontType::OpenType;
 
-        if(scalerType == Font_MakeTag('t', 'r', 'u', 'e'))
+        if(scalerType == MakeTag('t', 'r', 'u', 'e'))
             return FontType::AppleTrueType;
 
-        if(scalerType == Font_MakeTag('t', 'y', 'p', '1'))
+        if(scalerType == MakeTag('t', 'y', 'p', '1'))
             return FontType::Type1;
 
         return FontType::Unknown;
     }
 
-    static bool FontParser_ValidateTableBounds(const FontFile& file, const FontTableRecord& table) {
-        const uint64_t offset = table.offset;
-        const uint64_t length = table.length;
+    static bool FontParser_ValidateTableBounds(const FontFile& file, const TableRecord& table) {
+        const u64 offset = table.offset;
+        const u64 length = table.length;
 
         if(offset > file.size)
             return false;
@@ -38,33 +45,10 @@ namespace Font {
         return true;
     }
 
-    static bool FontParser_FindRequiredTable(const FontParseResult& result, uint32_t tag, FontTableRecord* outRecord) {
-        if(!outRecord) {
-            std::printf("Font parser error: output table record is null.\n");
-            return false;
-        }
-
-        const FontTableRecord* record = FontParser_FindTable(result, tag);
-
-        if(!record) {
-            char tagString[5] = {};
-            FontTag_ToString(tag, tagString);
-
-            std::printf(
-                "Font parser error: required '%s' table is missing.\n",
-                tagString);
-
-            return false;
-        }
-
-        *outRecord = *record;
-        return true;
-    }
-
     const char* FontType_ToString(FontType type) {
         switch(type) {
             case FontType::TrueType:      return "TrueType";
-            case FontType::OpenType:   return "OpenType/CFF";
+            case FontType::OpenType:      return "OpenType/CFF";
             case FontType::AppleTrueType: return "Apple TrueType";
             case FontType::Type1:         return "Type1";
             default:                      return "Unknown";
@@ -82,16 +66,7 @@ namespace Font {
         outTag[4] = '\0';
     }
 
-    const FontTableRecord* FontParser_FindTable(const FontParseResult& result, uint32_t tag) {
-        for(uint32_t i = 0; i < result.tableCount; ++i) {
-            if(result.tables[i].tag == tag)
-                return &result.tables[i];
-        }
-
-        return nullptr;
-    }
-
-    bool FontParser_Parse(const FontFile& file, FontParseResult* outResult) {
+    bool FontParser_Parse(const FontFile& file, ParseResult* outResult) {
         if(!file.data || file.size < 12) {
             std::printf("Font parser error: file too small for sfnt header.\n");
             return false;
@@ -102,34 +77,34 @@ namespace Font {
             return false;
         }
 
-        FontParseResult result = {};
-        const uint8_t* data = file.data;
+        ParseResult result = {};
+        const u8* data = file.data;
 
-        FontOffsetTable table = {};
-        table.scalerType = ReadBigEndian32(data + 0);
-        table.numTables = ReadBigEndian16(data + 4);
-        table.searchRange = ReadBigEndian16(data + 6);
-        table.entrySelector = ReadBigEndian16(data + 8);
-        table.rangeShift = ReadBigEndian16(data + 10);
+        OffsetTable offsetTable = {};
+        offsetTable.scalerType = ReadBigEndian32(data + 0);
+        offsetTable.numTables = ReadBigEndian16(data + 4);
+        offsetTable.searchRange = ReadBigEndian16(data + 6);
+        offsetTable.entrySelector = ReadBigEndian16(data + 8);
+        offsetTable.rangeShift = ReadBigEndian16(data + 10);
 
-        FontType type = FontParser_DetectType(table.scalerType);
+        FontType type = FontParser_DetectType(offsetTable.scalerType);
 
         if(type == FontType::Unknown) {
-            std::printf("Font parser error: unknown sfnt scaler type: 0x%08X\n", table.scalerType);
+            std::printf("Font parser error: unknown sfnt scaler type: 0x%08X\n", offsetTable.scalerType);
             return false;
         }
 
-        if(table.numTables == 0) {
+        if(offsetTable.numTables == 0) {
             std::printf("Font parser error: font has zero tables.\n");
             return false;
         }
 
-        if(table.numTables > kMaxTables) {
-            std::printf("Font parser error: table count %u exceeds supported maximum %u.\n", table.numTables, kMaxTables);
+        if(offsetTable.numTables > kMaxTables) {
+            std::printf("Font parser error: table count %u exceeds supported maximum %u.\n", offsetTable.numTables, kMaxTables);
             return false;
         }
 
-        uint64_t tableDirectorySize = 12ull + uint64_t(table.numTables) * 16ull;
+        u64 tableDirectorySize = 12ull + u64(offsetTable.numTables) * 16ull;
 
         if(tableDirectorySize > file.size) {
             std::printf("Font parser error: table directory extends beyond file size.\n");
@@ -137,14 +112,14 @@ namespace Font {
         }
 
         result.type = type;
-        result.offsetTable = table;
-        result.tableCount = table.numTables;
+        result.offsetTable = offsetTable;
+        result.tableCount = offsetTable.numTables;
 
-        for(uint32_t i = 0; i < result.tableCount; ++i) {
-            const uint64_t recordOffset = 12ull + uint64_t(i) * 16ull;
-            const uint8_t* recordData = data + recordOffset;
+        for(u32 i = 0; i < result.tableCount; ++i) {
+            const u64 recordOffset = 12ull + u64(i) * 16ull;
+            const u8* recordData = data + recordOffset;
 
-            FontTableRecord record = {};
+            TableRecord record = {};
             record.tag = ReadBigEndian32(recordData + 0);
             record.checksum = ReadBigEndian32(recordData + 4);
             record.offset = ReadBigEndian32(recordData + 8);
@@ -167,32 +142,31 @@ namespace Font {
             result.tables[i] = record;
         }
 
-        if(!FontParser_FindRequiredTable(result, Font_MakeTag('h', 'e', 'a', 'd'), &result.headRecord) ||
-            !FontParser_FindRequiredTable(result, Font_MakeTag('m', 'a', 'x', 'p'), &result.maxpRecord) ||
-            !FontParser_FindRequiredTable(result, Font_MakeTag('l', 'o', 'c', 'a'), &result.locaRecord) ||
-            !FontParser_FindRequiredTable(result, Font_MakeTag('g', 'l', 'y', 'f'), &result.glyfRecord)) {
+        if(!HeadTable_Parse(file, &result)) {
             return false;
         }
 
-        if(!FontHeadTable_Parse(file, result.headRecord, &result.head)) {
+        if(!MaxpTable_Parse(file, &result)) {
             return false;
         }
 
-        if(!FontMaxpTable_Parse(file, result.maxpRecord, &result.maxp)) {
+        if(!CmapTable_Parse(file, &result)) {
             return false;
         }
 
-        if(!FontLocaTable_Parse(
-            file.data,
-            file.size,
-            result.locaRecord,
-            result.glyfRecord,
-            result.head.indexToLocFormat,
-            result.maxp.numGlyphs,
-            Memory::GetDefaultAllocator(),
-            &result.loca)) {
-            std::printf("Font parser error: failed to parse the 'loca' table.\n");
+        if(!HheaTable_Parse(file, &result)) {
+            return false;
+        }
 
+        if(!HmtxTable_Parse(file, &result)) {
+            return false;
+        }
+
+        if(!LocaTable_Parse(file, &result)) {
+            return false;
+        }
+
+        if(!GlyfTable_Parse(file, &result)) {
             return false;
         }
 

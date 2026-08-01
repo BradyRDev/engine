@@ -1,48 +1,57 @@
 #include "head_table.h"
 #include "font_endian.h"
 
-#include <cstdint>
+#include <core/types.h>
 #include <cstdio>
 
 namespace Font {
 
-    constexpr uint32_t kHeadTable_MinSize = 54;
-    constexpr uint32_t kHeadTable_Magic = 0x5F0F3CF5;
+    constexpr u32 kHeadTable_MinSize = 54;
+    constexpr u32 kHeadTable_Magic = 0x5F0F3CF5;
 
-    bool FontHeadTable_Parse(const FontFile& file, const FontTableRecord& record, FontHeadTable* outTable) {
+    bool HeadTable_Parse(const FontFile& file, ParseResult* result) {
 
-        if(!outTable) {
-            std::printf("Font head error: output table is null.\n");
+        if(!result) {
+            std::printf("Font head error: parse result is null.\n");
             return false;
         }
 
-        *outTable = {};
+        result->head = {};
 
         if(!file.data) {
             std::printf("Font head error: font file has no data.\n");
             return false;
         }
 
-        if(record.length < kHeadTable_MinSize) {
+        const TableRecord* record = FindTable(*result, kTagHead);
+
+        if(!record) {
+            std::printf("Font head error: required 'head' table is missing.\n");
+            return false;
+        }
+
+        if(record->length < kHeadTable_MinSize) {
             std::printf(
-                "Font head error: table is too small. Expected at least %u bytes, found %u.\n",
+                "Font head error: table is too small. "
+                "Expected at least %u bytes, found %u.\n",
                 kHeadTable_MinSize,
-                record.length);
+                record->length);
 
             return false;
         }
 
-        const uint64_t offset = record.offset;
-        const uint64_t length = record.length;
+        const u64 offset = record->offset;
+        const u64 length = record->length;
 
         if(offset > file.size || length > file.size - offset) {
             std::printf("Font head error: table lies outside file bounds.\n");
             return false;
         }
 
-        const uint8_t* data = file.data + record.offset;
+        const u8* data = file.data + record->offset;
 
-        FontHeadTable table = {};
+        HeadTable table = {};
+
         table.version = ReadBigEndian32(data + 0);
         table.fontRevision = ReadBigEndian32(data + 4);
         table.checksumAdjustment = ReadBigEndian32(data + 8);
@@ -60,48 +69,31 @@ namespace Font {
         table.glyphDataFormat = ReadSignedBigEndian16(data + 52);
 
         if(table.version != 0x00010000) {
-            std::printf(
-                "Font head error: unsupported table version 0x%08X.\n",
-                table.version);
-
+            std::printf("Font head error: unsupported table version 0x%08X.\n", table.version);
             return false;
         }
 
         if(table.magicNumber != kHeadTable_Magic) {
-            std::printf(
-                "Font head error: invalid magic number 0x%08X.\n",
-                table.magicNumber);
-
+            std::printf("Font head error : invalid magic number 0x % 08X.\n", table.magicNumber);
             return false;
         }
 
-        if(table.unitsPerEm < 16 ||
-            table.unitsPerEm > 16384) {
-            std::printf(
-                "Font head error: invalid unitsPerEm value %u.\n",
-                table.unitsPerEm);
-
+        if(table.unitsPerEm < 16 || table.unitsPerEm > 16384) {
+            std::printf("Font head error: invalid unitsPerEm value %u.\n", table.unitsPerEm);
             return false;
         }
 
-        if(table.indexToLocFormat != 0 &&
-            table.indexToLocFormat != 1) {
-            std::printf(
-                "Font head error: unsupported indexToLocFormat %d.\n",
-                table.indexToLocFormat);
-
+        if(table.indexToLocFormat != 0 && table.indexToLocFormat != 1) {
+            std::printf("Font head error: unsupported indexToLocFormat %d.\n", table.indexToLocFormat);
             return false;
         }
 
         if(table.glyphDataFormat != 0) {
-            std::printf(
-                "Font head error: unsupported glyphDataFormat %d.\n",
-                table.glyphDataFormat);
-
+            std::printf("Font head error: unsupported glyphDataFormat %d.\n", table.glyphDataFormat);
             return false;
         }
 
-        *outTable = table;
+        result->head = table;
         return true;
     }
 

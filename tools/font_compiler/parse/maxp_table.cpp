@@ -5,13 +5,13 @@
 
 namespace Font {
 
-    const char* FontMaxpVersion_ToString(
-        FontMaxpVersion version) {
+    const char* MaxpVersion_ToString(
+        MaxpVersion version) {
         switch(version) {
-            case FontMaxpVersion::Version05:
+            case MaxpVersion::Version05:
                 return "0.5";
 
-            case FontMaxpVersion::Version10:
+            case MaxpVersion::Version10:
                 return "1.0";
 
             default:
@@ -19,56 +19,60 @@ namespace Font {
         }
     }
 
-    bool FontMaxpTable_Parse(const FontFile& file, const FontTableRecord& record, FontMaxpTable* outTable) {
+    bool MaxpTable_Parse(const FontFile& file, ParseResult* result) {
         
-        if(!outTable) {
-            std::printf("Font maxp error: output table is null.\n");
+        if(!result) {
+            std::printf("Font maxp error: parse result is null.\n");
             return false;
         }
 
-        *outTable = {};
+        result->maxp = {};
 
         if(!file.data) {
             std::printf("Font maxp error: font file has no data.\n");
             return false;
         }
 
-        if(record.length < 6) {
+        const TableRecord* record = FindTable(*result, kTagMaxp);
+
+        if(!record) {
+            std::printf("Font maxp error: required 'maxp' table is missing.\n");
+            return false;
+        }
+
+        if(record->length < 6) {
             std::printf("Font maxp error: table is too small.\n");
             return false;
         }
 
-        const uint64_t offset = record.offset;
-        const uint64_t length = record.length;
+        const u64 offset = record->offset;
+        const u64 length = record->length;
 
         if(offset > file.size || length > file.size - offset) {
             std::printf("Font maxp error: table lies outside file bounds.\n");
             return false;
         }
 
-        const uint8_t* data = file.data + record.offset;
+        const u8* data = file.data + record->offset;
 
-        FontMaxpTable table = {};
+        MaxpTable table = {};
 
         table.version = ReadBigEndian32(data + 0);
         table.numGlyphs = ReadBigEndian16(data + 4);
 
         if(table.version == 0x00005000) {
-            table.parsedVersion = FontMaxpVersion::Version05;
+            table.parsedVersion = MaxpVersion::Version05;
         }
         else if(table.version == 0x00010000) {
-            table.parsedVersion = FontMaxpVersion::Version10;
+            table.parsedVersion = MaxpVersion::Version10;
 
-            if(record.length < 32) {
+            if(record->length < 32) {
                 std::printf("Font maxp error: version 1.0 table must contain at least 32 bytes.\n");
                 return false;
             }
         }
         else {
-            std::printf(
-                "Font maxp error: unsupported version 0x%08X.\n",
-                table.version);
-
+            std::printf("Font maxp error: unsupported version 0x%08X.\n", table.version);
             return false;
         }
 
@@ -77,7 +81,7 @@ namespace Font {
             return false;
         }
 
-        *outTable = table;
+        result->maxp = table;
         return true;
     }
 }
