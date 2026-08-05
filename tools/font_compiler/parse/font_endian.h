@@ -19,6 +19,11 @@ namespace Font {
     inline double Fixed16_16ToDouble(uint32_t value) {
         return static_cast<double>(value) / 65536.0;
     }
+
+    inline f32 ReadF2Dot14(const u8* data) {
+        const i16 raw = ReadSignedBigEndian16(data);
+        return static_cast<f32>(raw) / 16384.0f;
+    }
 }
 
 #endif

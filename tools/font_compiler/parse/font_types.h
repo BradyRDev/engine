@@ -91,6 +91,27 @@ namespace Font {
         u16 selectedFormat = 0;
     };
 
+    struct HheaTable {
+        u32 version = 0;
+
+        i16 ascender = 0;
+        i16 descender = 0;
+        i16 lineGap = 0;
+
+        u16 advanceWidthMax = 0;
+
+        i16 minLeftSideBearing = 0;
+        i16 minRightSideBearing = 0;
+        i16 xMaxExtent = 0;
+
+        i16 caretSlopeRise = 0;
+        i16 caretSlopeRun = 0;
+        i16 caretOffset = 0;
+
+        i16 metricDataFormat = 0;
+        u16 numberOfHMetrics = 0;
+    };
+
     struct HorizontalMetric {
         u16 advanceWidth = 0;
         i16 leftSideBearing = 0;
@@ -120,33 +141,70 @@ namespace Font {
         i16 yMax = 0;
     };
 
+    struct GlyphPoint {
+        i16 x = 0;
+        i16 y = 0;
+        bool onCurve = false;
+    };
+
+    enum class GlyphSegmentType : u8 {
+        Line,
+        Quadratic
+    };
+
+    struct GlyphContour {
+        u32 firstSegment = 0;
+        u32 segmentCount = 0;
+    };
+
+    struct GlyphOutlinePoint {
+        f32 x = 0.0f;
+        f32 y = 0.0f;
+    };
+
+    struct GlyphSegment {
+        GlyphSegmentType type = GlyphSegmentType::Line;
+
+        GlyphOutlinePoint start = {};
+        GlyphOutlinePoint control = {};
+        GlyphOutlinePoint end = {};
+    };
+
+    struct GlyphTransform {
+        f32 xx = 1.0f;
+        f32 xy = 0.0f;
+        f32 yx = 0.0f;
+        f32 yy = 1.0f;
+
+        f32 dx = 0.0f;
+        f32 dy = 0.0f;
+    };
+
+    struct CompositeGlyphComponent {
+        u16 glyphIndex = 0;
+        u16 flags = 0;
+
+        GlyphTransform transform = {};
+    };
+
+    struct CompositeGlyph {
+        Container::Array<CompositeGlyphComponent> components;
+    };
+
+    struct SimpleGlyph {
+        Container::Array<u16> contourEndPoints;
+        Container::Array<GlyphPoint> points;
+        // Normalized, directly traversable outline.
+        Container::Array<GlyphSegment> segments;
+        Container::Array<GlyphContour> contours;
+    };
+
     struct GlyfTable {
-        // One entry per glyph.
-        //
         // Empty glyphs contain a zero-initialized header and haveData=false.
         Container::Array<GlyphHeader> headers;
         Container::Array<u8> hasData;
-    };
-
-    struct HheaTable {
-        u32 version = 0;
-
-        i16 ascender = 0;
-        i16 descender = 0;
-        i16 lineGap = 0;
-
-        u16 advanceWidthMax = 0;
-
-        i16 minLeftSideBearing = 0;
-        i16 minRightSideBearing = 0;
-        i16 xMaxExtent = 0;
-
-        i16 caretSlopeRise = 0;
-        i16 caretSlopeRun = 0;
-        i16 caretOffset = 0;
-
-        i16 metricDataFormat = 0;
-        u16 numberOfHMetrics = 0;
+        Container::Array<SimpleGlyph> simpleGlyphs;
+        Container::Array<CompositeGlyph> compositeGlyphs;
     };
 
     constexpr u32 kMaxTables = 256;

@@ -11,6 +11,10 @@ namespace Font {
 	bool GlyfTable_Parse(const FontFile& file, ParseResult* result);
 
 	bool GlyfTable_GetGlyphHeader(const GlyfTable& table, u32 glyphIndex, const GlyphHeader** outHeader);
+
+	bool GlyfTable_GetSimpleGlyph(const GlyfTable& table, u32 glyphIndex, const SimpleGlyph** outGlyph);
+
+	bool GlyfTable_GetCompositeGlyph(const GlyfTable& table, u32 glyphIndex, const CompositeGlyph** outGlyph);
 }
 
 #endif

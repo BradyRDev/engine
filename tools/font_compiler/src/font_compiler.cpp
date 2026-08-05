@@ -23,6 +23,245 @@ namespace Font {
         bool dumpParsing = false;
     };
 
+    static void DumpSimpleGlyphEdgeCases(const ParseResult& result) {
+        static constexpr u32 kMaxResultsPerCase = 5;
+
+        u32 consecutiveOffCurveCount = 0;
+        u32 offCurveEndpointCount = 0;
+        u32 singlePointContourCount = 0;
+
+        std::printf("\nSimple Glyph Edge Cases\n");
+        std::printf("-----------------------\n");
+
+        std::printf("\nConsecutive Off-Curve Points\n");
+        std::printf("----------------------------\n");
+
+        for(u32 glyphIndex = 0; glyphIndex < result.glyf.simpleGlyphs.size() && consecutiveOffCurveCount < kMaxResultsPerCase; ++glyphIndex) {
+            const GlyphHeader& header =
+                result.glyf.headers[glyphIndex];
+
+            if(header.numContours <= 0) {
+                continue;
+            }
+
+            const SimpleGlyph& glyph =
+                result.glyf.simpleGlyphs[glyphIndex];
+
+            u32 contourStart = 0;
+
+            for(u32 contourIndex = 0;
+                contourIndex < glyph.contourEndPoints.size() &&
+                consecutiveOffCurveCount < kMaxResultsPerCase;
+                ++contourIndex) {
+                const u32 contourEnd =
+                    glyph.contourEndPoints[contourIndex];
+
+                const u32 contourPointCount =
+                    contourEnd - contourStart + 1u;
+
+                if(contourPointCount >= 2) {
+                    for(u32 pointIndex = contourStart;
+                        pointIndex <= contourEnd;
+                        ++pointIndex) {
+                        const u32 nextPointIndex =
+                            pointIndex == contourEnd
+                            ? contourStart
+                            : pointIndex + 1u;
+
+                        const GlyphPoint& point =
+                            glyph.points[pointIndex];
+
+                        const GlyphPoint& nextPoint =
+                            glyph.points[nextPointIndex];
+
+                        if(!point.onCurve &&
+                            !nextPoint.onCurve) {
+                            const f32 midpointX =
+                                (static_cast<f32>(point.x) +
+                                    static_cast<f32>(nextPoint.x)) *
+                                0.5f;
+
+                            const f32 midpointY =
+                                (static_cast<f32>(point.y) +
+                                    static_cast<f32>(nextPoint.y)) *
+                                0.5f;
+
+                            std::printf(
+                                "Glyph %4u  Contour %2u  "
+                                "Points %4u-%4u  "
+                                "Midpoint=(%7.1f, %7.1f)\n",
+                                glyphIndex,
+                                contourIndex,
+                                pointIndex,
+                                nextPointIndex,
+                                midpointX,
+                                midpointY);
+
+                            ++consecutiveOffCurveCount;
+                            break;
+                        }
+                    }
+                }
+
+                contourStart =
+                    contourEnd + 1u;
+            }
+        }
+
+        if(consecutiveOffCurveCount == 0) {
+            std::printf("Not found.\n");
+        }
+
+        std::printf("\nOff-Curve Contour Endpoints\n");
+        std::printf("---------------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.glyf.simpleGlyphs.size() &&
+            offCurveEndpointCount < kMaxResultsPerCase;
+            ++glyphIndex) {
+            const GlyphHeader& header =
+                result.glyf.headers[glyphIndex];
+
+            if(header.numContours <= 0) {
+                continue;
+            }
+
+            const SimpleGlyph& glyph =
+                result.glyf.simpleGlyphs[glyphIndex];
+
+            u32 contourStart = 0;
+
+            for(u32 contourIndex = 0;
+                contourIndex < glyph.contourEndPoints.size() &&
+                offCurveEndpointCount < kMaxResultsPerCase;
+                ++contourIndex) {
+                const u32 contourEnd =
+                    glyph.contourEndPoints[contourIndex];
+
+                const GlyphPoint& firstPoint =
+                    glyph.points[contourStart];
+
+                const GlyphPoint& lastPoint =
+                    glyph.points[contourEnd];
+
+                if(!firstPoint.onCurve &&
+                    !lastPoint.onCurve) {
+                    const f32 midpointX =
+                        (static_cast<f32>(firstPoint.x) +
+                            static_cast<f32>(lastPoint.x)) *
+                        0.5f;
+
+                    const f32 midpointY =
+                        (static_cast<f32>(firstPoint.y) +
+                            static_cast<f32>(lastPoint.y)) *
+                        0.5f;
+
+                    std::printf(
+                        "Glyph %4u  Contour %2u  "
+                        "Points %4u-%4u  "
+                        "StartMidpoint=(%7.1f, %7.1f)\n",
+                        glyphIndex,
+                        contourIndex,
+                        contourStart,
+                        contourEnd,
+                        midpointX,
+                        midpointY);
+
+                    ++offCurveEndpointCount;
+                }
+
+                contourStart =
+                    contourEnd + 1u;
+            }
+        }
+
+        if(offCurveEndpointCount == 0) {
+            std::printf("Not found.\n");
+        }
+
+        std::printf("\nSingle-Point Contours\n");
+        std::printf("---------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.glyf.simpleGlyphs.size() &&
+            singlePointContourCount < kMaxResultsPerCase;
+            ++glyphIndex) {
+            const GlyphHeader& header =
+                result.glyf.headers[glyphIndex];
+
+            if(header.numContours <= 0) {
+                continue;
+            }
+
+            const SimpleGlyph& glyph =
+                result.glyf.simpleGlyphs[glyphIndex];
+
+            u32 contourStart = 0;
+
+            for(u32 contourIndex = 0;
+                contourIndex < glyph.contourEndPoints.size() &&
+                singlePointContourCount < kMaxResultsPerCase;
+                ++contourIndex) {
+                const u32 contourEnd =
+                    glyph.contourEndPoints[contourIndex];
+
+                const u32 contourPointCount =
+                    contourEnd - contourStart + 1u;
+
+                if(contourPointCount == 1) {
+                    const GlyphPoint& point =
+                        glyph.points[contourStart];
+
+                    std::printf(
+                        "Glyph %4u  Contour %2u  "
+                        "Point %4u=(%d, %d) %s  "
+                        "Segments=%u\n",
+                        glyphIndex,
+                        contourIndex,
+                        contourStart,
+                        point.x,
+                        point.y,
+                        point.onCurve
+                        ? "on-curve"
+                        : "off-curve",
+                        glyph.contours[contourIndex].segmentCount);
+
+                    ++singlePointContourCount;
+                }
+
+                contourStart =
+                    contourEnd + 1u;
+            }
+        }
+
+        if(singlePointContourCount == 0) {
+            std::printf("Not found.\n");
+        }
+    }
+
+    static void DumpSimpleGlyph(
+        const ParseResult& result,
+        u32 glyphIndex) {
+        const SimpleGlyph* glyph = nullptr;
+
+        if(!GlyfTable_GetSimpleGlyph(
+            result.glyf,
+            glyphIndex,
+            &glyph)) {
+            std::printf(
+                "\nGlyph %u is not a parsed simple glyph.\n",
+                glyphIndex);
+
+            return;
+        }
+
+        std::printf(
+            "\nSimple Glyph Test: Glyph %u\n",
+            glyphIndex);
+
+        // Existing raw-point and segment dump...
+    }
+
     static void DumpParseResult(const FontFile& fontFile, const ParseResult& result) {
         const OffsetTable& offsetTable = result.offsetTable;
         const HeadTable& headTable = result.head;
@@ -118,7 +357,7 @@ namespace Font {
         std::printf("----------------\n");
 
         for(u32 codePoint : testCodePoints) {
-            u32 glyphIndex = 0;
+            u32 glyphIndex = 7;
 
             if(CmapTable_FindGlyph(result.cmap, codePoint, &glyphIndex)) {
                 std::printf("U+%04X -> Glyph %u\n", codePoint, glyphIndex);
@@ -246,6 +485,119 @@ namespace Font {
 
             ++printedGlyphs;
         }
+
+        u32 glyphIndex = 0;
+
+        if(CmapTable_FindGlyph(result.cmap, 0x00E9, &glyphIndex)) {
+            const SimpleGlyph* glyph = nullptr;
+            const CompositeGlyph* glyphC = nullptr;
+
+            /*
+            if(GlyfTable_GetSimpleGlyph(result.glyf, glyphIndex, &glyph)) {
+                std::printf("\nSimple Glyph Test\n");
+                std::printf("----------------------\n");
+                std::printf("GlyphIndex:  %u\n", glyphIndex);
+                std::printf("Contours:    %llu\n", static_cast<unsigned long long>(glyph->contourEndPoints.size()));
+                std::printf("Points:      %llu\n", static_cast<unsigned long long>(glyph->points.size()));
+
+                u32 contourStart = 0;
+
+                for(u32 contourIndex = 0; contourIndex < glyph->contourEndPoints.size(); ++contourIndex) {
+                    const u32 contourEnd = glyph->contourEndPoints[contourIndex];
+
+                    std::printf("\nContour %u: Points %u-%u\n", contourIndex, contourStart, contourEnd);
+
+                    for(u32 pointIndex = contourStart; pointIndex <= contourEnd; ++pointIndex) {
+                        const GlyphPoint& point = glyph->points[pointIndex];
+
+                        std::printf(
+                            "[%3u] (%6d, %6d) %s\n",
+                            pointIndex,
+                            point.x,
+                            point.y,
+                            point.onCurve
+                            ? "on-curve"
+                            : "off-curve");
+                    }
+
+                    contourStart = contourEnd + 1u;
+                }
+
+                std::printf("\nOutline Segments\n");
+                std::printf("----------------\n");
+
+                for(u32 contourIndex = 0; contourIndex < glyph->contours.size(); ++contourIndex) {
+                    const GlyphContour& contour = glyph->contours[contourIndex];
+
+                    std::printf(
+                        "\nContour %u: FirstSegment=%u SegmentCount=%u\n",
+                        contourIndex,
+                        contour.firstSegment,
+                        contour.segmentCount);
+
+                    for(u32 localSegmentIndex = 0; localSegmentIndex < contour.segmentCount; ++localSegmentIndex) {
+                        const u32 segmentIndex = contour.firstSegment + localSegmentIndex;
+
+                        const GlyphSegment& segment = glyph->segments[segmentIndex];
+
+                        if(segment.type == GlyphSegmentType::Line) {
+                            std::printf(
+                                "[%3u] Line       "
+                                "(%7.1f, %7.1f) -> "
+                                "(%7.1f, %7.1f)\n",
+                                segmentIndex,
+                                segment.start.x,
+                                segment.start.y,
+                                segment.end.x,
+                                segment.end.y);
+                        }
+                        else {
+                            std::printf(
+                                "[%3u] Quadratic  "
+                                "(%7.1f, %7.1f) -> "
+                                "C(%7.1f, %7.1f) -> "
+                                "(%7.1f, %7.1f)\n",
+                                segmentIndex,
+                                segment.start.x,
+                                segment.start.y,
+                                segment.control.x,
+                                segment.control.y,
+                                segment.end.x,
+                                segment.end.y);
+                        }
+                    }
+                }
+            }*/
+
+            if(GlyfTable_GetCompositeGlyph(result.glyf, glyphIndex, &glyphC)) {
+                std::printf("\nComposite Glyph Test: U+00E9\n");
+                std::printf("----------------------------\n");
+                std::printf("GlyphIndex:  %u\n", glyphIndex);
+
+                std::printf("Components:  %llu\n", static_cast<unsigned long long>(glyphC->components.size()));
+
+                for(u32 i = 0; i < glyphC->components.size(); ++i) {
+                    const CompositeGlyphComponent& component = glyphC->components[i];
+
+                    std::printf(
+                        "[%u] Glyph=%u "
+                        "Transform=[%.4f %.4f; %.4f %.4f] "
+                        "Translate=(%.1f, %.1f) "
+                        "Flags=0x%04X\n",
+                        i,
+                        component.glyphIndex,
+                        component.transform.xx,
+                        component.transform.xy,
+                        component.transform.yx,
+                        component.transform.yy,
+                        component.transform.dx,
+                        component.transform.dy,
+                        component.flags);
+                }
+            }
+        }
+
+        DumpSimpleGlyphEdgeCases(result);
 
         std::printf("\n");
     }
