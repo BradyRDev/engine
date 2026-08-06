@@ -16,7 +16,7 @@ namespace Font {
             return false;
         }
 
-        result->head = {};
+        result->font.head = {};
 
         if(!file.data) {
             std::printf("Font head error: font file has no data.\n");
@@ -93,7 +93,7 @@ namespace Font {
             return false;
         }
 
-        result->head = table;
+        result->font.head = table;
         return true;
     }
 

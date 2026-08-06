@@ -15,6 +15,8 @@ namespace Font {
 	bool GlyfTable_GetSimpleGlyph(const GlyfTable& table, u32 glyphIndex, const SimpleGlyph** outGlyph);
 
 	bool GlyfTable_GetCompositeGlyph(const GlyfTable& table, u32 glyphIndex, const CompositeGlyph** outGlyph);
+
+	bool GlyfTable_GetResolvedOutline(const GlyfTable& table, u32 glyphIndex, const GlyphOutline** outOutline);
 }
 
 #endif

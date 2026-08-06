@@ -16,7 +16,7 @@ namespace Font {
             return false;
         }
 
-        result->hmtx = {};
+        result->font.hmtx = {};
 
         if(file.data == nullptr) {
             std::printf("Font hmtx error: font file has no data.\n");
@@ -30,8 +30,8 @@ namespace Font {
             return false;
         }
 
-        const u32 glyphCount = result->maxp.numGlyphs;
-        const u32 horizontalMetricCount = result->hhea.numberOfHMetrics;
+        const u32 glyphCount = result->font.maxp.numGlyphs;
+        const u32 horizontalMetricCount = result->font.hhea.numberOfHMetrics;
 
         if(glyphCount == 0) {
             std::printf("Font hmtx error: font contains zero glyphs.\n");
@@ -104,7 +104,7 @@ namespace Font {
             table.metrics[glyphIndex] = metric;
         }
 
-        result->hmtx = std::move(table);
+        result->font.hmtx = std::move(table);
 
         return true;
 	}

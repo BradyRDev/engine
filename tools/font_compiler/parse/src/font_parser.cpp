@@ -8,6 +8,8 @@
 #include "cmap_table.h"
 #include "hhea_table.h"
 #include "hmtx_table.h"
+#include "vhea_table.h"
+#include "vmtx_table.h"
 #include "loca_table.h"
 #include "glyf_table.h"
 
@@ -159,6 +161,14 @@ namespace Font {
         }
 
         if(!HmtxTable_Parse(file, &result)) {
+            return false;
+        }
+
+        if(!VheaTable_Parse(file, &result)) {
+            return false;
+        }
+
+        if(!VmtxTable_Parse(file, &result)) {
             return false;
         }
 

@@ -36,16 +36,16 @@ namespace Font {
         std::printf("\nConsecutive Off-Curve Points\n");
         std::printf("----------------------------\n");
 
-        for(u32 glyphIndex = 0; glyphIndex < result.glyf.simpleGlyphs.size() && consecutiveOffCurveCount < kMaxResultsPerCase; ++glyphIndex) {
+        for(u32 glyphIndex = 0; glyphIndex < result.font.glyf.simpleGlyphs.size() && consecutiveOffCurveCount < kMaxResultsPerCase; ++glyphIndex) {
             const GlyphHeader& header =
-                result.glyf.headers[glyphIndex];
+                result.font.glyf.headers[glyphIndex];
 
             if(header.numContours <= 0) {
                 continue;
             }
 
             const SimpleGlyph& glyph =
-                result.glyf.simpleGlyphs[glyphIndex];
+                result.font.glyf.simpleGlyphs[glyphIndex];
 
             u32 contourStart = 0;
 
@@ -116,18 +116,18 @@ namespace Font {
         std::printf("---------------------------\n");
 
         for(u32 glyphIndex = 0;
-            glyphIndex < result.glyf.simpleGlyphs.size() &&
+            glyphIndex < result.font.glyf.simpleGlyphs.size() &&
             offCurveEndpointCount < kMaxResultsPerCase;
             ++glyphIndex) {
             const GlyphHeader& header =
-                result.glyf.headers[glyphIndex];
+                result.font.glyf.headers[glyphIndex];
 
             if(header.numContours <= 0) {
                 continue;
             }
 
             const SimpleGlyph& glyph =
-                result.glyf.simpleGlyphs[glyphIndex];
+                result.font.glyf.simpleGlyphs[glyphIndex];
 
             u32 contourStart = 0;
 
@@ -183,18 +183,18 @@ namespace Font {
         std::printf("---------------------\n");
 
         for(u32 glyphIndex = 0;
-            glyphIndex < result.glyf.simpleGlyphs.size() &&
+            glyphIndex < result.font.glyf.simpleGlyphs.size() &&
             singlePointContourCount < kMaxResultsPerCase;
             ++glyphIndex) {
             const GlyphHeader& header =
-                result.glyf.headers[glyphIndex];
+                result.font.glyf.headers[glyphIndex];
 
             if(header.numContours <= 0) {
                 continue;
             }
 
             const SimpleGlyph& glyph =
-                result.glyf.simpleGlyphs[glyphIndex];
+                result.font.glyf.simpleGlyphs[glyphIndex];
 
             u32 contourStart = 0;
 
@@ -224,7 +224,7 @@ namespace Font {
                         point.onCurve
                         ? "on-curve"
                         : "off-curve",
-                        glyph.contours[contourIndex].segmentCount);
+                        glyph.outline.contours[contourIndex].segmentCount);
 
                     ++singlePointContourCount;
                 }
@@ -239,13 +239,11 @@ namespace Font {
         }
     }
 
-    static void DumpSimpleGlyph(
-        const ParseResult& result,
-        u32 glyphIndex) {
+    static void DumpSimpleGlyph(const ParseResult& result, u32 glyphIndex) {
         const SimpleGlyph* glyph = nullptr;
 
         if(!GlyfTable_GetSimpleGlyph(
-            result.glyf,
+            result.font.glyf,
             glyphIndex,
             &glyph)) {
             std::printf(
@@ -262,10 +260,606 @@ namespace Font {
         // Existing raw-point and segment dump...
     }
 
+    static void DumpCompositeGlyphEdgeCases(const ParseResult& result) {
+        static constexpr u32 kMaxResultsPerCase = 5;
+
+        u32 nestedCount = 0;
+        u32 uniformScaleCount = 0;
+        u32 xyScaleCount = 0;
+        u32 twoByTwoCount = 0;
+
+        std::printf("\nComposite Glyph Edge Cases\n");
+        std::printf("--------------------------\n");
+
+        std::printf("\nNested Composites\n");
+        std::printf("-----------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.font.glyf.compositeGlyphs.size() &&
+            nestedCount < kMaxResultsPerCase;
+            ++glyphIndex) {
+            const GlyphHeader& header =
+                result.font.glyf.headers[glyphIndex];
+
+            if(header.numContours >= 0) {
+                continue;
+            }
+
+            const CompositeGlyph& glyph =
+                result.font.glyf.compositeGlyphs[glyphIndex];
+
+            for(u32 componentIndex = 0;
+                componentIndex < glyph.components.size();
+                ++componentIndex) {
+                const CompositeGlyphComponent& component =
+                    glyph.components[componentIndex];
+
+                if(component.glyphIndex >=
+                    result.font.glyf.headers.size()) {
+                    continue;
+                }
+
+                const GlyphHeader& componentHeader =
+                    result.font.glyf.headers[
+                        component.glyphIndex];
+
+                if(componentHeader.numContours < 0) {
+                    std::printf(
+                        "Glyph %4u  Component %2u  "
+                        "References composite glyph %4u\n",
+                        glyphIndex,
+                        componentIndex,
+                        component.glyphIndex);
+
+                    ++nestedCount;
+                    break;
+                }
+            }
+        }
+
+        if(nestedCount == 0) {
+            std::printf("Not found.\n");
+        }
+
+        std::printf("\nUniformly Scaled Components\n");
+        std::printf("---------------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.font.glyf.compositeGlyphs.size() &&
+            uniformScaleCount < kMaxResultsPerCase;
+            ++glyphIndex) {
+            const GlyphHeader& header =
+                result.font.glyf.headers[glyphIndex];
+
+            if(header.numContours >= 0) {
+                continue;
+            }
+
+            const CompositeGlyph& glyph =
+                result.font.glyf.compositeGlyphs[glyphIndex];
+
+            for(u32 componentIndex = 0;
+                componentIndex < glyph.components.size() &&
+                uniformScaleCount < kMaxResultsPerCase;
+                ++componentIndex) {
+                const CompositeGlyphComponent& component =
+                    glyph.components[componentIndex];
+
+                if((component.flags & 0x0008) == 0) {
+                    continue;
+                }
+
+                std::printf(
+                    "Glyph %4u  Component %2u  "
+                    "Source=%4u  Scale=%.4f  "
+                    "Translate=(%.1f, %.1f)\n",
+                    glyphIndex,
+                    componentIndex,
+                    component.glyphIndex,
+                    component.transform.xx,
+                    component.transform.dx,
+                    component.transform.dy);
+
+                ++uniformScaleCount;
+            }
+        }
+
+        if(uniformScaleCount == 0) {
+            std::printf("Not found.\n");
+        }
+
+        std::printf("\nIndependently Scaled Components\n");
+        std::printf("-------------------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.font.glyf.compositeGlyphs.size() &&
+            xyScaleCount < kMaxResultsPerCase;
+            ++glyphIndex) {
+            const GlyphHeader& header =
+                result.font.glyf.headers[glyphIndex];
+
+            if(header.numContours >= 0) {
+                continue;
+            }
+
+            const CompositeGlyph& glyph =
+                result.font.glyf.compositeGlyphs[glyphIndex];
+
+            for(u32 componentIndex = 0;
+                componentIndex < glyph.components.size() &&
+                xyScaleCount < kMaxResultsPerCase;
+                ++componentIndex) {
+                const CompositeGlyphComponent& component =
+                    glyph.components[componentIndex];
+
+                if((component.flags & 0x0040) == 0) {
+                    continue;
+                }
+
+                std::printf(
+                    "Glyph %4u  Component %2u  "
+                    "Source=%4u  Scale=(%.4f, %.4f)  "
+                    "Translate=(%.1f, %.1f)\n",
+                    glyphIndex,
+                    componentIndex,
+                    component.glyphIndex,
+                    component.transform.xx,
+                    component.transform.yy,
+                    component.transform.dx,
+                    component.transform.dy);
+
+                ++xyScaleCount;
+            }
+        }
+
+        if(xyScaleCount == 0) {
+            std::printf("Not found.\n");
+        }
+
+        std::printf("\nTwo-By-Two Transformed Components\n");
+        std::printf("---------------------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.font.glyf.compositeGlyphs.size() &&
+            twoByTwoCount < kMaxResultsPerCase;
+            ++glyphIndex) {
+            const GlyphHeader& header =
+                result.font.glyf.headers[glyphIndex];
+
+            if(header.numContours >= 0) {
+                continue;
+            }
+
+            const CompositeGlyph& glyph =
+                result.font.glyf.compositeGlyphs[glyphIndex];
+
+            for(u32 componentIndex = 0;
+                componentIndex < glyph.components.size() &&
+                twoByTwoCount < kMaxResultsPerCase;
+                ++componentIndex) {
+                const CompositeGlyphComponent& component =
+                    glyph.components[componentIndex];
+
+                if((component.flags & 0x0080) == 0) {
+                    continue;
+                }
+
+                std::printf(
+                    "Glyph %4u  Component %2u  Source=%4u  "
+                    "Matrix=[%.4f %.4f; %.4f %.4f]  "
+                    "Translate=(%.1f, %.1f)\n",
+                    glyphIndex,
+                    componentIndex,
+                    component.glyphIndex,
+                    component.transform.xx,
+                    component.transform.xy,
+                    component.transform.yx,
+                    component.transform.yy,
+                    component.transform.dx,
+                    component.transform.dy);
+
+                ++twoByTwoCount;
+            }
+        }
+
+        if(twoByTwoCount == 0) {
+            std::printf("Not found.\n");
+        }
+    }
+
+    static void DumpCompositeGlyphTest(const ParseResult& result, u32 glyphIndex, const char* testName) {
+        const CompositeGlyph* glyph = nullptr;
+
+        if(!GlyfTable_GetCompositeGlyph(
+            result.font.glyf,
+            glyphIndex,
+            &glyph)) {
+            std::printf(
+                "\n%s\n"
+                "Glyph %u is not a parsed composite glyph.\n",
+                testName,
+                glyphIndex);
+
+            return;
+        }
+
+        std::printf("\n%s\n", testName);
+        std::printf("---------------------\n");
+        std::printf("GlyphIndex:  %u\n", glyphIndex);
+
+        std::printf(
+            "Components:  %llu\n",
+            static_cast<unsigned long long>(
+                glyph->components.size()));
+
+        for(u32 componentIndex = 0;
+            componentIndex < glyph->components.size();
+            ++componentIndex) {
+            const CompositeGlyphComponent& component =
+                glyph->components[componentIndex];
+
+            bool componentIsComposite = false;
+
+            if(component.glyphIndex <
+                result.font.glyf.headers.size()) {
+                componentIsComposite =
+                    result.font.glyf.headers[
+                        component.glyphIndex].numContours < 0;
+            }
+
+            std::printf(
+                "[%u] Glyph=%u Type=%s "
+                "Transform=[%.4f %.4f; %.4f %.4f] "
+                "Translate=(%.1f, %.1f) "
+                "Flags=0x%04X\n",
+                componentIndex,
+                component.glyphIndex,
+                componentIsComposite
+                ? "Composite"
+                : "Simple",
+                component.transform.xx,
+                component.transform.xy,
+                component.transform.yx,
+                component.transform.yy,
+                component.transform.dx,
+                component.transform.dy,
+                component.flags);
+        }
+
+        const GlyphOutline* resolvedOutline = nullptr;
+
+        if(!GlyfTable_GetResolvedOutline(
+            result.font.glyf,
+            glyphIndex,
+            &resolvedOutline)) {
+            std::printf(
+                "Failed to retrieve resolved outline "
+                "for glyph %u.\n",
+                glyphIndex);
+
+            return;
+        }
+
+        u32 expectedContourCount = 0;
+        u32 expectedSegmentCount = 0;
+
+        for(u32 componentIndex = 0;
+            componentIndex < glyph->components.size();
+            ++componentIndex) {
+            const CompositeGlyphComponent& component =
+                glyph->components[componentIndex];
+
+            const GlyphOutline* componentOutline = nullptr;
+
+            if(!GlyfTable_GetResolvedOutline(
+                result.font.glyf,
+                component.glyphIndex,
+                &componentOutline)) {
+                std::printf(
+                    "Failed to retrieve outline for "
+                    "component glyph %u.\n",
+                    component.glyphIndex);
+
+                return;
+            }
+
+            expectedContourCount +=
+                static_cast<u32>(
+                    componentOutline->contours.size());
+
+            expectedSegmentCount +=
+                static_cast<u32>(
+                    componentOutline->segments.size());
+        }
+
+        std::printf("\nResolved Outline\n");
+        std::printf("----------------\n");
+        std::printf(
+            "ExpectedContours: %u\n",
+            expectedContourCount);
+        std::printf(
+            "ResolvedContours: %llu\n",
+            static_cast<unsigned long long>(
+                resolvedOutline->contours.size()));
+        std::printf(
+            "ExpectedSegments: %u\n",
+            expectedSegmentCount);
+        std::printf(
+            "ResolvedSegments: %llu\n",
+            static_cast<unsigned long long>(
+                resolvedOutline->segments.size()));
+
+        std::printf("\nResolved Contours\n");
+        std::printf("-----------------\n");
+
+        for(u32 contourIndex = 0;
+            contourIndex < resolvedOutline->contours.size();
+            ++contourIndex) {
+            const GlyphContour& contour =
+                resolvedOutline->contours[contourIndex];
+
+            std::printf(
+                "Contour %u: FirstSegment=%u "
+                "SegmentCount=%u\n",
+                contourIndex,
+                contour.firstSegment,
+                contour.segmentCount);
+        }
+    }
+
+    static void DumpUniformScaleVerification(const ParseResult& result, u32 compositeGlyphIndex, u32 componentIndex) {
+        const CompositeGlyph* composite = nullptr;
+
+        if(!GlyfTable_GetCompositeGlyph(
+            result.font.glyf,
+            compositeGlyphIndex,
+            &composite)) {
+            std::printf(
+                "\nGlyph %u is not composite.\n",
+                compositeGlyphIndex);
+
+            return;
+        }
+
+        if(componentIndex >= composite->components.size()) {
+            std::printf(
+                "\nComposite glyph %u has no component %u.\n",
+                compositeGlyphIndex,
+                componentIndex);
+
+            return;
+        }
+
+        const CompositeGlyphComponent& component =
+            composite->components[componentIndex];
+
+        const GlyphOutline* sourceOutline = nullptr;
+        const GlyphOutline* resolvedOutline = nullptr;
+
+        if(!GlyfTable_GetResolvedOutline(
+            result.font.glyf,
+            component.glyphIndex,
+            &sourceOutline) ||
+            !GlyfTable_GetResolvedOutline(
+                result.font.glyf,
+                compositeGlyphIndex,
+                &resolvedOutline)) {
+            std::printf(
+                "\nFailed to retrieve outlines for "
+                "uniform-scale verification.\n");
+
+            return;
+        }
+
+        if(sourceOutline->segments.empty() ||
+            resolvedOutline->segments.empty()) {
+            std::printf(
+                "\nUniform-scale verification has no segments.\n");
+
+            return;
+        }
+
+        const GlyphSegment& source =
+            sourceOutline->segments[0];
+
+        // This assumes the tested component contributes the first
+        // contour/segment of the resolved outline.
+        const GlyphSegment& resolved =
+            resolvedOutline->segments[0];
+
+        const GlyphTransform& transform =
+            component.transform;
+
+        const GlyphOutlinePoint expectedStart = {
+            transform.xx * source.start.x +
+            transform.xy * source.start.y +
+            transform.dx,
+
+            transform.yx * source.start.x +
+            transform.yy * source.start.y +
+            transform.dy
+        };
+
+        const GlyphOutlinePoint expectedEnd = {
+            transform.xx * source.end.x +
+            transform.xy * source.end.y +
+            transform.dx,
+
+            transform.yx * source.end.x +
+            transform.yy * source.end.y +
+            transform.dy
+        };
+
+        std::printf("\nUniform Scale Verification\n");
+        std::printf("--------------------------\n");
+        std::printf(
+            "CompositeGlyph: %u\n"
+            "SourceGlyph:    %u\n"
+            "Scale:          %.4f\n"
+            "Translate:      (%.1f, %.1f)\n",
+            compositeGlyphIndex,
+            component.glyphIndex,
+            transform.xx,
+            transform.dx,
+            transform.dy);
+
+        std::printf(
+            "Source Start:   (%.1f, %.1f)\n"
+            "Expected Start: (%.1f, %.1f)\n"
+            "Resolved Start: (%.1f, %.1f)\n",
+            source.start.x,
+            source.start.y,
+            expectedStart.x,
+            expectedStart.y,
+            resolved.start.x,
+            resolved.start.y);
+
+        std::printf(
+            "Source End:     (%.1f, %.1f)\n"
+            "Expected End:   (%.1f, %.1f)\n"
+            "Resolved End:   (%.1f, %.1f)\n",
+            source.end.x,
+            source.end.y,
+            expectedEnd.x,
+            expectedEnd.y,
+            resolved.end.x,
+            resolved.end.y);
+
+        if(source.type == GlyphSegmentType::Quadratic) {
+            const GlyphOutlinePoint expectedControl = {
+                transform.xx * source.control.x +
+                transform.xy * source.control.y +
+                transform.dx,
+
+                transform.yx * source.control.x +
+                transform.yy * source.control.y +
+                transform.dy
+            };
+
+            std::printf(
+                "Source Control:   (%.1f, %.1f)\n"
+                "Expected Control: (%.1f, %.1f)\n"
+                "Resolved Control: (%.1f, %.1f)\n",
+                source.control.x,
+                source.control.y,
+                expectedControl.x,
+                expectedControl.y,
+                resolved.control.x,
+                resolved.control.y);
+        }
+    }
+
+    static void DumpPointMatchedCompositeCandidates(const ParseResult& result) {
+        static constexpr u32 kMaxResults = 10;
+
+        u32 resultCount = 0;
+
+        std::printf("\nPoint-Matched Composite Components\n");
+        std::printf("----------------------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < result.font.glyf.compositeGlyphs.size() &&
+            resultCount < kMaxResults;
+            ++glyphIndex) {
+            if(glyphIndex >= result.font.glyf.headers.size()) {
+                continue;
+            }
+
+            if(result.font.glyf.headers[glyphIndex].numContours >= 0) {
+                continue;
+            }
+
+            const CompositeGlyph& glyph =
+                result.font.glyf.compositeGlyphs[glyphIndex];
+
+            for(u32 componentIndex = 0;
+                componentIndex < glyph.components.size() &&
+                resultCount < kMaxResults;
+                ++componentIndex) {
+                const CompositeGlyphComponent& component =
+                    glyph.components[componentIndex];
+
+                if(component.positioningMode !=
+                    CompositePositioningMode::PointMatch) {
+                    continue;
+                }
+
+                std::printf(
+                    "Glyph %4u  Component %2u  "
+                    "Source=%4u  "
+                    "ParentPoint=%u  "
+                    "ComponentPoint=%u  "
+                    "Flags=0x%04X\n",
+                    glyphIndex,
+                    componentIndex,
+                    component.glyphIndex,
+                    component.parentPointIndex,
+                    component.componentPointIndex,
+                    component.flags);
+
+                ++resultCount;
+            }
+        }
+
+        if(resultCount == 0) {
+            std::printf("Not found.\n");
+        }
+    }
+
+    static void DumpVerticalMetrics(const ParseResult& result) {
+        std::printf("\nVertical Metrics\n");
+        std::printf("----------------\n");
+
+        if(!result.font.hasVerticalMetrics) {
+            std::printf("Not present.\n");
+            return;
+        }
+
+        std::printf(
+            "VHEA Version:       %u.%u\n",
+            result.font.vhea.version >> 16,
+            (result.font.vhea.version >> 12) & 0xFu);
+
+        std::printf(
+            "AdvanceHeightMax:   %u\n"
+            "NumberOfVMetrics:   %u\n"
+            "GlyphMetrics:       %llu\n"
+            "FullMetrics:        %u\n"
+            "CompressedMetrics:  %u\n",
+            result.font.vhea.advanceHeightMax,
+            result.font.vhea.numberOfVMetrics,
+            static_cast<unsigned long long>(
+                result.font.vmtx.metrics.size()),
+            result.font.vmtx.fullMetricCount,
+            result.font.vmtx.compressedMetricCount);
+
+        const u32 dumpCount =
+            result.font.vmtx.metrics.size() < 10
+            ? static_cast<u32>(
+                result.font.vmtx.metrics.size())
+            : 10u;
+
+        std::printf("\nFirst Vertical Metrics\n");
+        std::printf("----------------------\n");
+
+        for(u32 glyphIndex = 0;
+            glyphIndex < dumpCount;
+            ++glyphIndex) {
+            const VerticalMetric& metric =
+                result.font.vmtx.metrics[glyphIndex];
+
+            std::printf(
+                "Glyph %4u  Advance=%5u  TSB=%6d\n",
+                glyphIndex,
+                metric.advanceHeight,
+                metric.topSideBearing);
+        }
+    }
+
     static void DumpParseResult(const FontFile& fontFile, const ParseResult& result) {
         const OffsetTable& offsetTable = result.offsetTable;
-        const HeadTable& headTable = result.head;
-        const MaxpTable& maxpTable = result.maxp;
+        const HeadTable& headTable = result.font.head;
+        const MaxpTable& maxpTable = result.font.maxp;
 
         const u64 locaEntryCount = static_cast<u64>(maxpTable.numGlyphs) + 1ull;
         const u64 locaEntrySize = headTable.indexToLocFormat == 0 ? 2ull : 4ull;
@@ -323,19 +917,16 @@ namespace Font {
 
         std::printf("\nCMAP Table\n");
         std::printf("----------\n");
-        std::printf("Version:          %u\n", result.cmap.version);
-        std::printf("EncodingRecords:  %llu\n", static_cast<unsigned long long>(result.cmap.encodingRecords.size()));
-        std::printf("SelectedRecord:   %u\n", result.cmap.selectedRecordIndex);
-        std::printf("SelectedFormat:   %u\n", result.cmap.selectedFormat);
-        std::printf("Mappings:         %llu\n", static_cast<unsigned long long>(result.cmap.mappings.size()));
+        std::printf("Version:          %u\n", result.font.cmap.version);
+        std::printf("EncodingRecords:  %llu\n", static_cast<unsigned long long>(result.font.cmap.encodingRecords.size()));
+        std::printf("SelectedRecord:   %u\n", result.font.cmap.selectedRecordIndex);
+        std::printf("SelectedFormat:   %u\n", result.font.cmap.selectedFormat);
+        std::printf("Mappings:         %llu\n", static_cast<unsigned long long>(result.font.cmap.mappings.size()));
 
-        for(u32 i = 0;
-            i < result.cmap.encodingRecords.size();
-            ++i) {
-            const CmapEncodingRecord& record = result.cmap.encodingRecords[i];
+        for(u32 i = 0; i < result.font.cmap.encodingRecords.size(); ++i) {
+            const CmapEncodingRecord& record = result.font.cmap.encodingRecords[i];
 
-            std::printf(
-                "[%2u] Platform=%u Encoding=%u Offset=%u Format=%u\n",
+            std::printf("[%2u] Platform=%u Encoding=%u Offset=%u Format=%u\n",
                 i,
                 record.platformId,
                 record.encodingId,
@@ -357,9 +948,9 @@ namespace Font {
         std::printf("----------------\n");
 
         for(u32 codePoint : testCodePoints) {
-            u32 glyphIndex = 7;
+            u32 glyphIndex = 0;
 
-            if(CmapTable_FindGlyph(result.cmap, codePoint, &glyphIndex)) {
+            if(CmapTable_FindGlyph(result.font.cmap, codePoint, &glyphIndex)) {
                 std::printf("U+%04X -> Glyph %u\n", codePoint, glyphIndex);
             }
             else {
@@ -369,27 +960,27 @@ namespace Font {
 
         std::printf("\nHHEA Table\n");
         std::printf("----------\n");
-        std::printf("Version:             %.4f\n", Fixed16_16ToDouble(result.hhea.version));
-        std::printf("Ascender:            %d\n", result.hhea.ascender);
-        std::printf("Descender:           %d\n", result.hhea.descender);
-        std::printf("LineGap:             %d\n", result.hhea.lineGap);
-        std::printf("AdvanceWidthMax:     %u\n", result.hhea.advanceWidthMax);
-        std::printf("MinLeftSideBearing:  %d\n", result.hhea.minLeftSideBearing);
-        std::printf("MinRightSideBearing: %d\n", result.hhea.minRightSideBearing);
-        std::printf("XMaxExtent:          %d\n", result.hhea.xMaxExtent);
-        std::printf("CaretSlopeRise:      %d\n", result.hhea.caretSlopeRise);
-        std::printf("CaretSlopeRun:       %d\n", result.hhea.caretSlopeRun);
-        std::printf("CaretOffset:         %d\n", result.hhea.caretOffset);
-        std::printf("NumberOfHMetrics:    %u\n", result.hhea.numberOfHMetrics);
+        std::printf("Version:             %.4f\n", Fixed16_16ToDouble(result.font.hhea.version));
+        std::printf("Ascender:            %d\n", result.font.hhea.ascender);
+        std::printf("Descender:           %d\n", result.font.hhea.descender);
+        std::printf("LineGap:             %d\n", result.font.hhea.lineGap);
+        std::printf("AdvanceWidthMax:     %u\n", result.font.hhea.advanceWidthMax);
+        std::printf("MinLeftSideBearing:  %d\n", result.font.hhea.minLeftSideBearing);
+        std::printf("MinRightSideBearing: %d\n", result.font.hhea.minRightSideBearing);
+        std::printf("XMaxExtent:          %d\n", result.font.hhea.xMaxExtent);
+        std::printf("CaretSlopeRise:      %d\n", result.font.hhea.caretSlopeRise);
+        std::printf("CaretSlopeRun:       %d\n", result.font.hhea.caretSlopeRun);
+        std::printf("CaretOffset:         %d\n", result.font.hhea.caretOffset);
+        std::printf("NumberOfHMetrics:    %u\n", result.font.hhea.numberOfHMetrics);
 
         std::printf("\nHMTX Table\n");
         std::printf("----------\n");
 
-        const u32 glyphCount = result.maxp.numGlyphs;
-        const u32 horizontalMetricCount = result.hhea.numberOfHMetrics;
+        const u32 glyphCount = result.font.maxp.numGlyphs;
+        const u32 horizontalMetricCount = result.font.hhea.numberOfHMetrics;
         const u32 compressedMetricCount = glyphCount - horizontalMetricCount;
 
-        std::printf("GlyphMetrics:       %llu\n", static_cast<unsigned long long>(result.hmtx.metrics.size()));
+        std::printf("GlyphMetrics:       %llu\n", static_cast<unsigned long long>(result.font.hmtx.metrics.size()));
         std::printf("FullMetrics:        %u\n", horizontalMetricCount);
         std::printf("CompressedMetrics:  %u\n", compressedMetricCount);
 
@@ -399,7 +990,7 @@ namespace Font {
         const u32 firstMetricCount = glyphCount < 10 ? glyphCount : 10u;
 
         for(u32 glyphIndex = 0; glyphIndex < firstMetricCount; ++glyphIndex) {
-            const HorizontalMetric& metric = result.hmtx.metrics[glyphIndex];
+            const HorizontalMetric& metric = result.font.hmtx.metrics[glyphIndex];
             std::printf("Glyph %4u  Advance=%5u  LSB=%6d\n", glyphIndex, metric.advanceWidth, metric.leftSideBearing);
         }
 
@@ -412,7 +1003,7 @@ namespace Font {
             const u32 lastGlyphToPrint = firstCompressedGlyph + 3 < glyphCount ? firstCompressedGlyph + 3 : glyphCount;
 
             for(u32 glyphIndex = firstGlyphToPrint; glyphIndex < lastGlyphToPrint; ++glyphIndex) {
-                const HorizontalMetric& metric = result.hmtx.metrics[glyphIndex];
+                const HorizontalMetric& metric = result.font.hmtx.metrics[glyphIndex];
 
                 std::printf(
                     "Glyph %4u  Advance=%5u  LSB=%6d  %s\n",
@@ -470,7 +1061,7 @@ namespace Font {
         for(u32 glyphIndex = 0; glyphIndex < maxpTable.numGlyphs && printedGlyphs < 10; ++glyphIndex) {
             const GlyphHeader* header = nullptr;
 
-            if(!GlyfTable_GetGlyphHeader(result.glyf, glyphIndex, &header)) {
+            if(!GlyfTable_GetGlyphHeader(result.font.glyf, glyphIndex, &header)) {
                 continue;
             }
 
@@ -486,118 +1077,13 @@ namespace Font {
             ++printedGlyphs;
         }
 
-        u32 glyphIndex = 0;
+        u32 glyphIndex = 599;
 
-        if(CmapTable_FindGlyph(result.cmap, 0x00E9, &glyphIndex)) {
-            const SimpleGlyph* glyph = nullptr;
-            const CompositeGlyph* glyphC = nullptr;
-
-            /*
-            if(GlyfTable_GetSimpleGlyph(result.glyf, glyphIndex, &glyph)) {
-                std::printf("\nSimple Glyph Test\n");
-                std::printf("----------------------\n");
-                std::printf("GlyphIndex:  %u\n", glyphIndex);
-                std::printf("Contours:    %llu\n", static_cast<unsigned long long>(glyph->contourEndPoints.size()));
-                std::printf("Points:      %llu\n", static_cast<unsigned long long>(glyph->points.size()));
-
-                u32 contourStart = 0;
-
-                for(u32 contourIndex = 0; contourIndex < glyph->contourEndPoints.size(); ++contourIndex) {
-                    const u32 contourEnd = glyph->contourEndPoints[contourIndex];
-
-                    std::printf("\nContour %u: Points %u-%u\n", contourIndex, contourStart, contourEnd);
-
-                    for(u32 pointIndex = contourStart; pointIndex <= contourEnd; ++pointIndex) {
-                        const GlyphPoint& point = glyph->points[pointIndex];
-
-                        std::printf(
-                            "[%3u] (%6d, %6d) %s\n",
-                            pointIndex,
-                            point.x,
-                            point.y,
-                            point.onCurve
-                            ? "on-curve"
-                            : "off-curve");
-                    }
-
-                    contourStart = contourEnd + 1u;
-                }
-
-                std::printf("\nOutline Segments\n");
-                std::printf("----------------\n");
-
-                for(u32 contourIndex = 0; contourIndex < glyph->contours.size(); ++contourIndex) {
-                    const GlyphContour& contour = glyph->contours[contourIndex];
-
-                    std::printf(
-                        "\nContour %u: FirstSegment=%u SegmentCount=%u\n",
-                        contourIndex,
-                        contour.firstSegment,
-                        contour.segmentCount);
-
-                    for(u32 localSegmentIndex = 0; localSegmentIndex < contour.segmentCount; ++localSegmentIndex) {
-                        const u32 segmentIndex = contour.firstSegment + localSegmentIndex;
-
-                        const GlyphSegment& segment = glyph->segments[segmentIndex];
-
-                        if(segment.type == GlyphSegmentType::Line) {
-                            std::printf(
-                                "[%3u] Line       "
-                                "(%7.1f, %7.1f) -> "
-                                "(%7.1f, %7.1f)\n",
-                                segmentIndex,
-                                segment.start.x,
-                                segment.start.y,
-                                segment.end.x,
-                                segment.end.y);
-                        }
-                        else {
-                            std::printf(
-                                "[%3u] Quadratic  "
-                                "(%7.1f, %7.1f) -> "
-                                "C(%7.1f, %7.1f) -> "
-                                "(%7.1f, %7.1f)\n",
-                                segmentIndex,
-                                segment.start.x,
-                                segment.start.y,
-                                segment.control.x,
-                                segment.control.y,
-                                segment.end.x,
-                                segment.end.y);
-                        }
-                    }
-                }
-            }*/
-
-            if(GlyfTable_GetCompositeGlyph(result.glyf, glyphIndex, &glyphC)) {
-                std::printf("\nComposite Glyph Test: U+00E9\n");
-                std::printf("----------------------------\n");
-                std::printf("GlyphIndex:  %u\n", glyphIndex);
-
-                std::printf("Components:  %llu\n", static_cast<unsigned long long>(glyphC->components.size()));
-
-                for(u32 i = 0; i < glyphC->components.size(); ++i) {
-                    const CompositeGlyphComponent& component = glyphC->components[i];
-
-                    std::printf(
-                        "[%u] Glyph=%u "
-                        "Transform=[%.4f %.4f; %.4f %.4f] "
-                        "Translate=(%.1f, %.1f) "
-                        "Flags=0x%04X\n",
-                        i,
-                        component.glyphIndex,
-                        component.transform.xx,
-                        component.transform.xy,
-                        component.transform.yx,
-                        component.transform.yy,
-                        component.transform.dx,
-                        component.transform.dy,
-                        component.flags);
-                }
-            }
-        }
-
-        DumpSimpleGlyphEdgeCases(result);
+        //DumpCompositeGlyphTest(result, glyphIndex, "Nested Composite Test");
+        //DumpSimpleGlyphEdgeCases(result);
+        DumpCompositeGlyphEdgeCases(result);
+        //DumpUniformScaleVerification(result, 3524, 0);
+        //DumpPointMatchedCompositeCandidates(result);
 
         std::printf("\n");
     }

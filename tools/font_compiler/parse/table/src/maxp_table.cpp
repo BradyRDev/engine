@@ -26,7 +26,7 @@ namespace Font {
             return false;
         }
 
-        result->maxp = {};
+        result->font.maxp = {};
 
         if(!file.data) {
             std::printf("Font maxp error: font file has no data.\n");
@@ -81,7 +81,7 @@ namespace Font {
             return false;
         }
 
-        result->maxp = table;
+        result->font.maxp = table;
         return true;
     }
 }

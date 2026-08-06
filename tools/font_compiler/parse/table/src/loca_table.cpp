@@ -35,8 +35,8 @@ namespace Font {
             return false;
         }
 
-        const i16 indexToLocFormat = result->head.indexToLocFormat;
-        const u16 numGlyphs = result->maxp.numGlyphs;
+        const i16 indexToLocFormat = result->font.head.indexToLocFormat;
+        const u16 numGlyphs = result->font.maxp.numGlyphs;
 
         if(indexToLocFormat != 0 && indexToLocFormat != 1) {
             std::printf("Font loca error: unsupported indexToLocFormat %d.\n", static_cast<int>(indexToLocFormat));

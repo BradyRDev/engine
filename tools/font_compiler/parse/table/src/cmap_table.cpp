@@ -303,7 +303,7 @@ namespace Font {
             return false;
         }
 
-        result->cmap = {};
+        result->font.cmap = {};
 
         if(file.data == nullptr) {
             std::printf("Font cmap error: font file has no data.\n");
@@ -404,7 +404,7 @@ namespace Font {
             if(!ParseFormat12(
                 selectedSubtableData,
                 selectedSubtableSize,
-                result->maxp.numGlyphs,
+                result->font.maxp.numGlyphs,
                 &table)) {
                 return false;
             }
@@ -413,7 +413,7 @@ namespace Font {
             if(!ParseFormat4(
                 selectedSubtableData,
                 selectedSubtableSize,
-                result->maxp.numGlyphs,
+                result->font.maxp.numGlyphs,
                 &table)) {
                 return false;
             }
@@ -423,7 +423,7 @@ namespace Font {
             return false;
         }
 
-        result->cmap = std::move(table);
+        result->font.cmap = std::move(table);
         return true;
 	}
 

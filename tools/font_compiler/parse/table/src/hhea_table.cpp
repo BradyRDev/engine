@@ -15,7 +15,7 @@ namespace Font {
             return false;
         }
 
-        result->hhea = {};
+        result->font.hhea = {};
 
         if(file.data == nullptr) {
             std::printf("Font hhea error: font file has no data.\n");
@@ -82,15 +82,15 @@ namespace Font {
             return false;
         }
 
-        if(table.numberOfHMetrics > result->maxp.numGlyphs) {
+        if(table.numberOfHMetrics > result->font.maxp.numGlyphs) {
             std::printf("Font hhea error: numberOfHMetrics (%u) exceeds glyph count (%u).\n",
                 table.numberOfHMetrics,
-                result->maxp.numGlyphs);
+                result->font.maxp.numGlyphs);
 
             return false;
         }
 
-        result->hhea = std::move(table);
+        result->font.hhea = std::move(table);
         return true;
     }
 }

@@ -118,15 +118,43 @@ namespace Font {
     };
 
     struct HmtxTable {
-        // One fully expanded metric per glyph.
         Container::Array<HorizontalMetric> metrics;
     };
 
+    struct VheaTable {
+        u32 version = 0;
+
+        i16 ascender = 0;
+        i16 descender = 0;
+        i16 lineGap = 0;
+
+        u16 advanceHeightMax = 0;
+
+        i16 minTopSideBearing = 0;
+        i16 minBottomSideBearing = 0;
+        i16 yMaxExtent = 0;
+
+        i16 caretSlopeRise = 0;
+        i16 caretSlopeRun = 0;
+        i16 caretOffset = 0;
+
+        i16 metricDataFormat = 0;
+        u16 numberOfVMetrics = 0;
+    };
+
+    struct VerticalMetric {
+        u16 advanceHeight = 0;
+        i16 topSideBearing = 0;
+    };
+
+    struct VmtxTable {
+        Container::Array<VerticalMetric> metrics;
+
+        u32 fullMetricCount = 0;
+        u32 compressedMetricCount = 0;
+    };
+
     struct LocaTable {
-        // Normalized byte offsets relative to the beginning of the glyf table.
-        //
-        // Entry i is the beginning of glyph i.
-        // Entry i + 1 is the end of glyph i.
         Container::Array<u32> offsets;
     };
 
@@ -180,23 +208,59 @@ namespace Font {
         f32 dy = 0.0f;
     };
 
+    enum class CompositePositioningMode : u8 {
+        XYOffset,
+        PointMatch
+    };
+
     struct CompositeGlyphComponent {
+        GlyphTransform transform = {};
+
         u16 glyphIndex = 0;
         u16 flags = 0;
 
-        GlyphTransform transform = {};
+        // Valid when positioningMode == PointMatch.
+        u16 parentPointIndex = 0;
+        u16 componentPointIndex = 0;
+
+        CompositePositioningMode positioningMode = CompositePositioningMode::XYOffset;
+    };
+
+    struct GlyphPhantomPoints {
+        GlyphOutlinePoint leftSideBearing = {};
+        GlyphOutlinePoint advanceWidth = {};
+
+        GlyphOutlinePoint topOrigin = {};
+        GlyphOutlinePoint advanceHeight = {};
+
+        bool hasHorizontal = false;
+        bool hasVertical = false;
+    };
+
+    struct GlyphOutline {
+        Container::Array<GlyphOutlinePoint> points;
+        Container::Array<GlyphSegment> segments;
+        Container::Array<GlyphContour> contours;
     };
 
     struct CompositeGlyph {
         Container::Array<CompositeGlyphComponent> components;
+        GlyphOutline resolvedOutline;
+        GlyphPhantomPoints phantomPoints;
     };
 
     struct SimpleGlyph {
         Container::Array<u16> contourEndPoints;
         Container::Array<GlyphPoint> points;
         // Normalized, directly traversable outline.
-        Container::Array<GlyphSegment> segments;
-        Container::Array<GlyphContour> contours;
+        GlyphOutline outline;
+        GlyphPhantomPoints phantomPoints;
+    };
+
+    enum class GlyphResolveState : u8 {
+        Unresolved,
+        Resolving,
+        Resolved
     };
 
     struct GlyfTable {
@@ -205,9 +269,32 @@ namespace Font {
         Container::Array<u8> hasData;
         Container::Array<SimpleGlyph> simpleGlyphs;
         Container::Array<CompositeGlyph> compositeGlyphs;
+        Container::Array<GlyphResolveState> resolveStates;
     };
 
     constexpr u32 kMaxTables = 256;
+
+    struct ParsedFont {
+        HeadTable head = {};
+        MaxpTable maxp = {};
+
+        CmapTable cmap = {};
+
+        HheaTable hhea = {};
+        HmtxTable hmtx = {};
+
+        VheaTable vhea = {};
+        VmtxTable vmtx = {};
+        bool hasVerticalMetrics = false;
+
+        GlyfTable glyf = {};
+
+        // Coming next:
+        // OS2Table os2;
+        // GdefTable gdef;
+        // GsubTable gsub;
+        // GposTable gpos;
+    };
 
     struct ParseResult {
         FontType type = FontType::Unknown;
@@ -216,13 +303,8 @@ namespace Font {
         TableRecord tables[kMaxTables] = {};
         u32 tableCount = 0;
 
-        HeadTable head = {};
-        MaxpTable maxp = {};
-        CmapTable cmap = {};
-        HheaTable hhea = {};
-        HmtxTable hmtx = {};
         LocaTable loca = {};
-        GlyfTable glyf = {};
+        ParsedFont font = {};
     };
 
     constexpr u32 MakeTag(char a, char b, char c, char d) {
@@ -239,13 +321,15 @@ namespace Font {
         return nullptr;
     }
 
-    constexpr u32 kTagHead = MakeTag('h', 'e', 'a', 'd');
-    constexpr u32 kTagMaxp = MakeTag('m', 'a', 'x', 'p');
-    constexpr u32 kTagCmap = MakeTag('c', 'm', 'a', 'p');
-    constexpr u32 kTagHhea = MakeTag('h', 'h', 'e', 'a');
-    constexpr u32 kTagHmtx = MakeTag('h', 'm', 't', 'x');
-    constexpr u32 kTagLoca = MakeTag('l', 'o', 'c', 'a');
-    constexpr u32 kTagGlyf = MakeTag('g', 'l', 'y', 'f');
+    inline constexpr u32 kTagHead = MakeTag('h', 'e', 'a', 'd');
+    inline constexpr u32 kTagMaxp = MakeTag('m', 'a', 'x', 'p');
+    inline constexpr u32 kTagCmap = MakeTag('c', 'm', 'a', 'p');
+    inline constexpr u32 kTagHhea = MakeTag('h', 'h', 'e', 'a');
+    inline constexpr u32 kTagHmtx = MakeTag('h', 'm', 't', 'x');
+    inline constexpr u32 kTagLoca = MakeTag('l', 'o', 'c', 'a');
+    inline constexpr u32 kTagGlyf = MakeTag('g', 'l', 'y', 'f');
+    inline constexpr u32 kTagVhea = MakeTag('v', 'h', 'e', 'a');
+    inline constexpr u32 kTagVmtx = MakeTag('v', 'm', 't', 'x');
     
 }
 
