@@ -1,76 +1,58 @@
 #include "loca_table.h"
 
-#include "font_endian.h"
-
-#include <utility>
+#include <font_endian.h>
 #include <cstdio>
+#include <utility>
 
 namespace Font {
 
-	bool LocaTable_Parse(const FontFile& file, ParseResult* result){
-
-        if(result == nullptr) {
-            std::printf("Font loca error: parse result is null.\n");
+    bool LocaTable_Parse(const FontFile& file, const TableRecord& record, u16 numGlyphs, i16 indexToLocFormat, LocaTable* outTable) {
+        if(outTable == nullptr) {
+            std::printf("Font loca error: output table is null.\n");
             return false;
         }
 
-        result->loca = {};
+        *outTable = {};
 
         if(file.data == nullptr) {
             std::printf("Font loca error: font file has no data.\n");
             return false;
         }
 
-        const TableRecord* locaRecord = FindTable(*result, kTagLoca);
-
-        if(locaRecord == nullptr) {
-            std::printf("Font loca error: required 'loca' table is missing.\n");
+        if(numGlyphs == 0) {
+            std::printf("Font loca error: glyph count is zero.\n");
             return false;
         }
-
-        const TableRecord* glyfRecord = FindTable(*result, MakeTag('g', 'l', 'y', 'f'));
-
-        if(glyfRecord == nullptr) {
-            std::printf("Font loca error: required 'glyf' table is missing.\n");
-            return false;
-        }
-
-        const i16 indexToLocFormat = result->font.head.indexToLocFormat;
-        const u16 numGlyphs = result->font.maxp.numGlyphs;
 
         if(indexToLocFormat != 0 && indexToLocFormat != 1) {
-            std::printf("Font loca error: unsupported indexToLocFormat %d.\n", static_cast<int>(indexToLocFormat));
+            std::printf("Font loca error: unsupported indexToLocFormat %d.\n", indexToLocFormat);
             return false;
         }
 
-        if(numGlyphs == 0) {
-            std::printf("Font loca error: font contains zero glyphs.\n");
+        const u64 tableOffset = record.offset;
+        const u64 tableLength = record.length;
+
+        if(tableOffset > file.size || tableLength > file.size - tableOffset) {
+            std::printf("Font loca error: table lies outside file bounds.\n");
             return false;
         }
 
         const u32 entryCount = static_cast<u32>(numGlyphs) + 1u;
         const u32 entrySize = indexToLocFormat == 0 ? 2u : 4u;
-        const u64 requiredSize = static_cast<u64>(entryCount) * static_cast<u64>(entrySize);
+        const u64 expectedSize = static_cast<u64>(entryCount) * static_cast<u64>(entrySize);
 
-        if(requiredSize > locaRecord->length) {
+        if(tableLength < expectedSize) {
             std::printf(
-                "Font loca error: table is too small. Expected at least %llu bytes, found %u.\n",
-                static_cast<unsigned long long>(requiredSize),
-                locaRecord->length);
+                "Font loca error: table is too small. Expected at least %llu bytes, found %llu bytes.\n",
+                static_cast<unsigned long long>(expectedSize),
+                static_cast<unsigned long long>(tableLength));
 
             return false;
         }
 
-        const u64 tableOffset = locaRecord->offset;
-
-        if(tableOffset > file.size || requiredSize > file.size - tableOffset) {
-            std::printf("Font loca error: table lies outside file bounds.\n");
-            return false;
-        }
-
-        const u8* data = file.data + locaRecord->offset;
-
+        const u8* data = file.data + tableOffset;
         LocaTable table = {};
+
         table.offsets.resize(entryCount);
 
         u32 previousOffset = 0;
@@ -79,36 +61,23 @@ namespace Font {
             u32 glyphOffset = 0;
 
             if(indexToLocFormat == 0) {
-                const u64 byteOffset = static_cast<u64>(entryIndex) * 2u;
-                const u16 storedOffset = ReadBigEndian16(data + byteOffset);
+                const u64 entryOffset = static_cast<u64>(entryIndex) * 2ull;
+                const u16 shortOffset = ReadBigEndian16(data + entryOffset);
 
-                // Short loca entries store the glyph offset
-                // divided by two.
-                glyphOffset = static_cast<u32>(storedOffset) * 2u;
+                // Short loca offsets are stored divided by two.
+                glyphOffset = static_cast<u32>(shortOffset) * 2u;
             }
             else {
-                const u64 byteOffset = static_cast<u64>(entryIndex) * 4u;
-                glyphOffset = ReadBigEndian32(data + byteOffset);
+                const u64 entryOffset = static_cast<u64>(entryIndex) * 4ull;
+                glyphOffset = ReadBigEndian32(data + entryOffset);
             }
 
             if(entryIndex > 0 && glyphOffset < previousOffset) {
                 std::printf(
-                    "Font loca error: offsets decrease at entry %u. "
-                    "Previous offset is %u, current offset is %u.\n",
-                    entryIndex,
-                    previousOffset,
-                    glyphOffset);
-
-                return false;
-            }
-
-            if(glyphOffset > glyfRecord->length) {
-                std::printf(
-                    "Font loca error: entry %u points beyond the "
-                    "'glyf' table. Offset is %u, table length is %u.\n",
-                    entryIndex,
+                    "Font loca error: offset %u at entry %u is smaller than previous offset %u.\n",
                     glyphOffset,
-                    glyfRecord->length);
+                    entryIndex,
+                    previousOffset);
 
                 return false;
             }
@@ -117,8 +86,7 @@ namespace Font {
             previousOffset = glyphOffset;
         }
 
-        result->loca = std::move(table);
-
+        *outTable = std::move(table);
         return true;
 	}
 

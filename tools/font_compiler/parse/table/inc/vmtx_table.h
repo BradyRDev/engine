@@ -3,10 +3,23 @@
 
 #include <font_file.h>
 #include <font_types.h>
+#include <core/array.h>
 
 namespace Font {
 
-    bool VmtxTable_Parse(const FontFile& file, ParseResult* result);
+    struct VerticalMetric {
+        u16 advanceHeight = 0;
+        i16 topSideBearing = 0;
+    };
+
+    struct VmtxTable {
+        Container::Array<VerticalMetric> metrics;
+
+        u32 fullMetricCount = 0;
+        u32 compressedMetricCount = 0;
+    };
+
+    bool VmtxTable_Parse(const FontFile& file, const TableRecord& record, u16 numGlyphs, u16 numberOfVMetrics, VmtxTable* outTable);
 
 }
 

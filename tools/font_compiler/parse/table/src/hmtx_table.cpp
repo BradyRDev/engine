@@ -1,7 +1,6 @@
 #include "hmtx_table.h"
 
 #include <font_endian.h>
-
 #include <cstdio>
 #include <utility>
 
@@ -10,102 +9,81 @@ namespace Font {
 	static constexpr u32 kLongHorizontalMetricSize = 4;
 	static constexpr u32 kLeftSideBearingSize = 2;
 
-    bool HmtxTable_Parse(const FontFile& file, ParseResult* result) {
-        if(result == nullptr) {
-            std::printf("Font hmtx error: parse result is null.\n");
+    bool HmtxTable_Parse(const FontFile& file, const TableRecord& record, u16 numGlyphs, u16 numberOfHMetrics, HmtxTable* outTable) {
+        if(outTable == nullptr) {
+            std::printf("Font hmtx error: output table is null.\n");
             return false;
         }
 
-        result->font.hmtx = {};
+        *outTable = {};
 
         if(file.data == nullptr) {
             std::printf("Font hmtx error: font file has no data.\n");
             return false;
         }
 
-        const TableRecord* record = FindTable(*result, kTagHmtx);
-
-        if(record == nullptr) {
-            std::printf("Font hmtx error: required 'hmtx' table is missing.\n");
+        if(numGlyphs == 0) {
+            std::printf("Font hmtx error: glyph count is zero.\n");
             return false;
         }
 
-        const u32 glyphCount = result->font.maxp.numGlyphs;
-        const u32 horizontalMetricCount = result->font.hhea.numberOfHMetrics;
-
-        if(glyphCount == 0) {
-            std::printf("Font hmtx error: font contains zero glyphs.\n");
+        if(numberOfHMetrics == 0 || numberOfHMetrics > numGlyphs) {
+            std::printf("Font hmtx error: numberOfHMetrics %u is invalid for %u glyphs.\n", numberOfHMetrics, numGlyphs);
             return false;
         }
 
-        if(horizontalMetricCount == 0) {
-            std::printf("Font hmtx error: numberOfHMetrics is zero.\n");
-            return false;
-        }
+        const u64 tableOffset = record.offset;
+        const u64 tableLength = record.length;
 
-        if(horizontalMetricCount > glyphCount) {
-            std::printf(
-                "Font hmtx error: numberOfHMetrics (%u) exceeds glyph count (%u).\n",
-                horizontalMetricCount,
-                glyphCount);
-
-            return false;
-        }
-
-        const u32 compressedMetricCount = glyphCount - horizontalMetricCount;
-        const u64 fullMetricsSize = static_cast<u64>(horizontalMetricCount) * kLongHorizontalMetricSize;
-        const u64 compressedMetricsSize = static_cast<u64>(compressedMetricCount) * kLeftSideBearingSize;
-        const u64 requiredSize = fullMetricsSize + compressedMetricsSize;
-
-        if(requiredSize > record->length) {
-            std::printf(
-                "Font hmtx error: table is too small. Expected at least %llu bytes, found %u.\n",
-                static_cast<unsigned long long>(requiredSize),
-                record->length);
-
-            return false;
-        }
-
-        const u64 tableOffset = record->offset;
-
-        if(tableOffset > file.size || requiredSize > file.size - tableOffset) {
+        if(tableOffset > file.size || tableLength > file.size - tableOffset) {
             std::printf("Font hmtx error: table lies outside file bounds.\n");
+            return false;
+        }
+
+        const u32 compressedMetricCount = static_cast<u32>(numGlyphs) - static_cast<u32>(numberOfHMetrics);
+        const u64 expectedSize = static_cast<u64>(numberOfHMetrics) * 4ull + static_cast<u64>(compressedMetricCount) * 2ull;
+
+        if(tableLength < expectedSize) {
+            std::printf(
+                "Font hmtx error: table is too small. Expected at least %llu bytes, found %llu bytes.\n",
+                static_cast<unsigned long long>(expectedSize),
+                static_cast<unsigned long long>(tableLength));
+
             return false;
         }
 
         const u8* data = file.data + tableOffset;
 
         HmtxTable table = {};
-        table.metrics.resize(glyphCount);
 
-        u16 lastAdvanceWidth = 0;
+        table.metrics.resize(numGlyphs);
 
-        for(u32 glyphIndex = 0; glyphIndex < horizontalMetricCount; ++glyphIndex) {
-            const u64 metricOffset = static_cast<u64>(glyphIndex) * kLongHorizontalMetricSize;
+        table.fullMetricCount = numberOfHMetrics;
+        table.compressedMetricCount = compressedMetricCount;
+        u64 cursor = 0;
 
+        for(u32 glyphIndex = 0; glyphIndex < numberOfHMetrics; ++glyphIndex) {
             HorizontalMetric metric = {};
 
-            metric.advanceWidth = ReadBigEndian16(data + metricOffset + 0);
-            metric.leftSideBearing = ReadSignedBigEndian16(data + metricOffset + 2);
+            metric.advanceWidth = ReadBigEndian16(data + cursor);
+            metric.leftSideBearing = ReadSignedBigEndian16(data + cursor + 2);
             table.metrics[glyphIndex] = metric;
-            lastAdvanceWidth = metric.advanceWidth;
+
+            cursor += 4;
         }
 
-        const u8* compressedData = data + fullMetricsSize;
+        const u16 repeatedAdvanceWidth = table.metrics[numberOfHMetrics - 1u].advanceWidth;
 
-        for(u32 glyphIndex = horizontalMetricCount; glyphIndex < glyphCount; ++glyphIndex) {
-            const u32 compressedIndex = glyphIndex - horizontalMetricCount;
-            const u64 bearingOffset = static_cast<u64>(compressedIndex) * kLeftSideBearingSize;
-
+        for(u32 glyphIndex = numberOfHMetrics; glyphIndex < numGlyphs; ++glyphIndex) {
             HorizontalMetric metric = {};
 
-            metric.advanceWidth = lastAdvanceWidth;
-            metric.leftSideBearing = ReadSignedBigEndian16(compressedData + bearingOffset);
+            metric.advanceWidth = repeatedAdvanceWidth;
+            metric.leftSideBearing = ReadSignedBigEndian16(data + cursor);
             table.metrics[glyphIndex] = metric;
+            cursor += 2;
         }
 
-        result->font.hmtx = std::move(table);
-
+        *outTable = std::move(table);
         return true;
 	}
 

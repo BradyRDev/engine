@@ -20,9 +20,26 @@ namespace Math {
 #define E_PI 3.14159265358979323846f
 
     // Scalar helpers
+    f32 Sqrt(f32 x);
+    f32 FastRSqrt(f32 x);
+
+    f32 Abs(f32 x);
+    i32 Abs(i32 x);
+
+    f32 Floor(f32 x);
+    f32 Ceil(f32 x);
+    f64 Floor(f64 x);
+    f64 Ceil(f64 x);
+
+    f32 Sin(f32 radians);
+    f32 Cos(f32 radians);
+    f32 Tan(f32 radians);
+
     f32 ToRadians(f32 degrees);
     f32 ToDegrees(f32 radians);
-    f32 FastRSqrt(f32 x);
+
+    bool IsFinite(f32 x);
+    bool IsFinite(f64 x);
 
     // Float2
     Float2 Add(const Float2& a, const Float2& b);

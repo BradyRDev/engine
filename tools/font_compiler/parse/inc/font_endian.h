@@ -16,6 +16,15 @@ namespace Font {
         return static_cast<int16_t>(ReadBigEndian16(p));
     }
 
+    inline i32 ReadSignedBigEndian32(const u8* data) {
+        return static_cast<i32>(ReadBigEndian32(data));
+    }
+
+    inline void WriteBigEndian16(u8* data, u32 offset, u16 value) {
+        data[offset + 0] = static_cast<u8>((value >> 8) & 0xFF);
+        data[offset + 1] = static_cast<u8>(value & 0xFF);
+    }
+
     inline double Fixed16_16ToDouble(uint32_t value) {
         return static_cast<double>(value) / 65536.0;
     }

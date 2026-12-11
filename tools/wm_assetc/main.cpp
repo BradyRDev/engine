@@ -35,5 +35,5 @@ int main(int argc, char** argv) {
 
     return 1;
 }
-
-//wm_assetc font "C:\Users\myhy1\source\Game Engine\engine\assets\fonts\arial.ttf" test.wmfont --size 32 --dump
+//C:\Users\myhy1\source\Game Engine\engine\out\build\x64-debug\bin\tools
+//wm_assetc font "C:\Users\myhy1\source\Game Engine\engine\assets\fonts\arial.ttf" test.wmfont --size 32 --dump summary

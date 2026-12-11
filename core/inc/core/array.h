@@ -156,6 +156,93 @@ namespace Container {
             this->grow_to(newCap);
         }
 
+        /// Reallocate storage to exactly newCap elements.
+        ///
+        /// Supports both growing and shrinking capacity.
+        ///
+        /// Preconditions:
+        /// - newCap >= m_size
+        /// - newCap > 0
+        ///
+        /// For trivially copyable types, attempts allocator realloc
+        /// before falling back to alloc + memcpy + free.
+        ///
+        /// For non-trivial types, move-constructs elements into
+        /// new storage and destroys the originals.
+        void reallocate_to(u64 newCap) {
+            CORE_ASSERT(newCap >= this->m_size);
+            CORE_ASSERT(newCap > 0);
+
+            if(newCap == this->m_capacity)
+                return;
+
+            if(!this->m_alloc)
+                this->m_alloc = Memory::GetDefaultAllocator();
+
+            CORE_ASSERT(this->m_alloc != nullptr);
+
+            // Guard against allocation size overflow.
+            if(newCap > static_cast<u64>(SIZE_MAX) / sizeof(T)) {
+                CORE_LOG_ERROR("Array::reallocate_to capacity overflow");
+                CORE_ASSERT(false && "Array capacity overflow");
+                return;
+            }
+
+            const u64 newBytes = sizeof(T) * newCap;
+            const u64 oldBytes = sizeof(T) * this->m_capacity;
+
+            if constexpr(std::is_trivially_copyable_v<T>) {
+                void* newMem = nullptr;
+
+                if(this->m_alloc->realloc) {
+                    newMem = Memory::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(T));
+                }
+
+                if(!newMem) {
+                    newMem = Memory::Alloc(this->m_alloc, newBytes, alignof(T));
+
+                    if(!newMem) {
+                        CORE_LOG_ERROR("Array::reallocate_to FAILED: newCap=%llu oldCap=%llu", (unsigned long long)newCap, (unsigned long long)this->m_capacity);
+                        CORE_ASSERT(false && "Array allocation failed");
+                        return;
+                    }
+
+                    if(this->m_data && this->m_size > 0) {
+                        std::memcpy(newMem, this->m_data, sizeof(T) * this->m_size);
+                    }
+
+                    if(this->m_data) {
+                        Memory::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
+                    }
+                }
+
+                this->m_data = static_cast<T*>(newMem);
+            }
+            else {
+                T* newData = static_cast<T*>(Memory::Alloc(this->m_alloc, newBytes, alignof(T)));
+
+                if(!newData) {
+                    CORE_LOG_ERROR("Array::reallocate_to FAILED: newCap=%llu oldCap=%llu", (unsigned long long)newCap, (unsigned long long)this->m_capacity);
+                    CORE_ASSERT(false && "Array allocation failed");
+                    return;
+                }
+
+                for(u64 i = 0; i < this->m_size; ++i) {
+                    new (newData + i) T(std::move(this->m_data[i]));
+                }
+
+                this->destroy_range(0, this->m_size);
+
+                if(this->m_data) {
+                    Memory::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
+                }
+
+                this->m_data = newData;
+            }
+
+            this->m_capacity = newCap;
+        }
+
         /// Resize the array to contain `newSize` elements.
         ///
         /// - If shrinking, destroys elements in `[newSize, oldSize)`.
@@ -234,12 +321,15 @@ namespace Container {
         ///
         /// @note May reallocate; pointers/references/iterators may be invalidated.
         void shrink_to_fit() {
-            if(this->m_size == this->m_capacity) return;
+            if(this->m_size == this->m_capacity)
+                return;
+
             if(this->m_size == 0) {
                 this->destroy_and_free();
                 return;
             }
-            this->grow_to(this->m_size);
+
+            this->reallocate_to(this->m_size);
         }
 
         void reset() { this->destroy_and_free(); }
@@ -257,8 +347,11 @@ namespace Container {
         /// - doubles until it satisfies `need`
         u64 growth_capacity(u64 need) const {
             u64 cap = (this->m_capacity == 0) ? 8 : this->m_capacity;
-            while(cap < need)
+            while(cap < need) {
+                if(cap > UINT64_MAX / 2)
+                    return need;
                 cap *= 2;
+            }
             return cap;
         }
 
@@ -308,75 +401,7 @@ namespace Container {
         /// **Errors:** Allocation failures assert in Debug builds.
         void grow_to(u64 newCap) {
             CORE_ASSERT(newCap > this->m_capacity);
-            if(!m_alloc)
-                this->m_alloc = Memory::GetDefaultAllocator();
-
-            const u64 newBytes = sizeof(T) * newCap;
-            const u64 oldBytes = sizeof(T) * this->m_capacity;
-
-            if constexpr(std::is_trivially_copyable_v<T>) {
-                void* newMem = nullptr;
-
-                if(m_alloc->realloc) {
-                    newMem = Memory::Realloc(this->m_alloc, this->m_data, oldBytes, newBytes, alignof(T));
-                }
-
-                if(!newMem) {
-                    newMem = Memory::Alloc(this->m_alloc, newBytes, alignof(T));
-                    if(!newMem) {
-                        CORE_LOG_ERROR(
-                            "Array::grow_to FAILED (trivial): newCap=%llu oldCap=%llu size=%llu oldBytes=%llu newBytes=%llu alloc=%s (%p)",
-                            (unsigned long long)newCap,
-                            (unsigned long long)this->m_capacity,
-                            (unsigned long long)this->m_size,
-                            (unsigned long long)oldBytes,
-                            (unsigned long long)newBytes,
-                            this->m_alloc ? this->m_alloc->name : "NULL_ALLOC",
-                            (void*)this->m_alloc
-                        );
-                        CORE_ASSERT(false && "Array allocation failed");
-                        return;
-                    }
-
-                    if(m_data && oldBytes) {
-                        std::memcpy(newMem, this->m_data, sizeof(T) * this->m_size);
-                        Memory::Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
-                    }
-                }
-
-                this->m_data = static_cast<T*>(newMem);
-                this->m_capacity = newCap;
-                return;
-            }
-            else {
-                T* newData = static_cast<T*>(Alloc(this->m_alloc, newBytes, alignof(T)));
-                if(!newData) {
-                    CORE_LOG_ERROR(
-                        "Array::grow_to FAILED (non-trivial): newCap=%llu oldCap=%llu size=%llu oldBytes=%llu newBytes=%llu alloc=%s (%p)",
-                        (unsigned long long)newCap,
-                        (unsigned long long)this->m_capacity,
-                        (unsigned long long)this->m_size,
-                        (unsigned long long)oldBytes,
-                        (unsigned long long)newBytes,
-                        this->m_alloc ? this->m_alloc->name : "NULL_ALLOC",
-                        (void*)this->m_alloc
-                    );
-                    CORE_ASSERT(false && "Array allocation failed");
-                    return;
-                }
-
-                for(u64 i = 0; i < this->m_size; ++i) {
-                    new (newData + i) T(std::move(this->m_data[i]));
-                }
-
-                destroy_range(0, this->m_size);
-                if(this->m_data) {
-                    Free(this->m_alloc, this->m_data, oldBytes, alignof(T));
-                }
-
-                this->m_data = newData;
-                this->m_capacity = newCap;
-            }
+            this->reallocate_to(newCap);
         }
     };
 

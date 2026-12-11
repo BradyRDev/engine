@@ -15,11 +15,11 @@
 // This parser intentionally validates malformed fonts and
 // preserves complete outline topology for offline processing.
 // ------------------------------------------------------------
-
 #include "glyf_table.h"
-#include "loca_table.h"
 
-#include "font_endian.h"
+#include <font_endian.h>
+#include <cstdio>
+#include <utility>
 
 namespace Font {
 
@@ -935,57 +935,117 @@ namespace Font {
         return true;
     }
 
-    bool GlyfTable_Parse(const FontFile& file, ParseResult* result) {
+    bool GlyfTable_Parse(const FontFile& file, const TableRecord& record, const LocaTable& loca, u16 numGlyphs,
+        const HmtxTable& hmtx, const VmtxTable* vmtx, GlyfTable* outTable) {
 
-        if(result == nullptr) {
-            std::printf("Font glyf error: parse result is null.\n");
+        if(outTable == nullptr) {
+            std::printf("Font glyf error: output table is null.\n");
             return false;
         }
 
-        result->font.glyf = {};
+        *outTable = {};
 
         if(file.data == nullptr) {
             std::printf("Font glyf error: font file has no data.\n");
             return false;
         }
 
-        const TableRecord* glyfRecord = FindTable(*result, kTagGlyf);
-
-        if(glyfRecord == nullptr) {
-            std::printf("Font glyf error: required 'glyf' table is missing.\n");
+        if(numGlyphs == 0) {
+            std::printf("Font glyf error: glyph count is zero.\n");
             return false;
         }
 
-        const u64 tableOffset = glyfRecord->offset;
-        const u64 tableLength = glyfRecord->length;
+        if(loca.offsets.size() != static_cast<u32>(numGlyphs) + 1u) {
+            std::printf(
+                "Font glyf error: loca contains %llu entries, but %u glyphs require %u entries.\n",
+                static_cast<unsigned long long>(loca.offsets.size()),
+                numGlyphs,
+                static_cast<u32>(numGlyphs) + 1u);
+
+            return false;
+        }
+
+        if(hmtx.metrics.size() != numGlyphs) {
+            std::printf(
+                "Font glyf error: hmtx contains %llu metrics, but the font contains %u glyphs.\n",
+                static_cast<unsigned long long>(hmtx.metrics.size()),
+                numGlyphs);
+
+            return false;
+        }
+
+        if(vmtx != nullptr && vmtx->metrics.size() != numGlyphs) {
+            std::printf(
+                "Font glyf error: vmtx contains %llu metrics, but the font contains %u glyphs.\n",
+                static_cast<unsigned long long>(vmtx->metrics.size()),
+                numGlyphs);
+
+            return false;
+        }
+
+        const u64 tableOffset = record.offset;
+
+        const u64 tableLength = record.length;
 
         if(tableOffset > file.size || tableLength > file.size - tableOffset) {
             std::printf("Font glyf error: table lies outside file bounds.\n");
             return false;
         }
 
+        // Validate the final normalized loca offset against glyf.
+        // All earlier offsets are nondecreasing, so validating the
+        // last entry proves none can exceed this value.
+        const u32 finalGlyphOffset = loca.offsets[loca.offsets.size() - 1u];
+
+        if(finalGlyphOffset > tableLength) {
+            std::printf(
+                "Font glyf error: final loca offset %u exceeds glyf table length %llu.\n",
+                finalGlyphOffset,
+                static_cast<unsigned long long>(tableLength));
+
+            return false;
+        }
+
         const u8* tableData = file.data + tableOffset;
-        const u32 glyphCount = result->font.maxp.numGlyphs;
 
         GlyfTable table = {};
 
-        table.headers.resize(glyphCount);
-        table.hasData.resize(glyphCount);
-        table.simpleGlyphs.resize(glyphCount);
-        table.compositeGlyphs.resize(glyphCount);
-        table.resolveStates.resize(glyphCount);
+        table.headers.resize(numGlyphs);
+        table.hasData.resize(numGlyphs);
+        table.simpleGlyphs.resize(numGlyphs);
+        table.compositeGlyphs.resize(numGlyphs);
+        table.resolveStates.resize(numGlyphs);
 
-        for(u32 glyphIndex = 0; glyphIndex < glyphCount; ++glyphIndex) {
+        for(u32 glyphIndex = 0; glyphIndex < numGlyphs; ++glyphIndex) {
             u32 glyphOffset = 0;
             u32 glyphLength = 0;
 
-            if(!LocaTable_GetGlyphRange(result->loca, glyphIndex, &glyphOffset, &glyphLength)) {
+            if(!LocaTable_GetGlyphRange(loca, glyphIndex, &glyphOffset, &glyphLength)) {
                 std::printf("Font glyf error: failed to retrieve glyph range for glyph %u.\n", glyphIndex);
                 return false;
             }
 
             if(glyphLength == 0) {
                 table.hasData[glyphIndex] = 0;
+
+                // An empty glyph still has metrics. Its header remains
+                // zero-initialized, which is sufficient to construct
+                // horizontal and optional vertical phantom points.
+                SimpleGlyph& emptyGlyph = table.simpleGlyphs[glyphIndex];
+
+                const HorizontalMetric& horizontalMetric = hmtx.metrics[glyphIndex];
+
+                const VerticalMetric* verticalMetric = nullptr;
+
+                if(vmtx != nullptr) {
+                    verticalMetric = &vmtx->metrics[glyphIndex];
+                }
+
+                if(!GlyphPhantomPoints_Build(table.headers[glyphIndex], horizontalMetric, verticalMetric, &emptyGlyph.phantomPoints)) {
+                    std::printf("Font glyf error: failed to build phantom points for empty glyph %u.\n", glyphIndex);
+                    return false;
+                }
+
                 continue;
             }
 
@@ -994,7 +1054,7 @@ namespace Font {
                 return false;
             }
 
-            if(glyphLength < 10) {
+            if(glyphLength < kGlyphHeaderSize) {
                 std::printf("Font glyf error: glyph %u is too small to contain a glyph header.\n", glyphIndex);
                 return false;
             }
@@ -1011,21 +1071,11 @@ namespace Font {
             table.headers[glyphIndex] = header;
             table.hasData[glyphIndex] = 1;
 
-            if(glyphIndex >= result->font.hmtx.metrics.size()) {
-                std::printf("Font glyf error: glyph %u has no horizontal metrics.\n", glyphIndex);
-                return false;
-            }
-
-            const HorizontalMetric& horizontalMetric = result->font.hmtx.metrics[glyphIndex];
+            const HorizontalMetric& horizontalMetric = hmtx.metrics[glyphIndex];
             const VerticalMetric* verticalMetric = nullptr;
 
-            if(result->font.hasVerticalMetrics) {
-                if(glyphIndex >= result->font.vmtx.metrics.size()) {
-                    std::printf("Font glyf error: glyph %u has no vertical metrics.\n", glyphIndex);
-                    return false;
-                }
-
-                verticalMetric = &result->font.vmtx.metrics[glyphIndex];
+            if(vmtx != nullptr) {
+                verticalMetric = &vmtx->metrics[glyphIndex];
             }
 
             if(header.numContours >= 0) {
@@ -1038,20 +1088,21 @@ namespace Font {
                     }
                 }
 
-                // A zero-contour glyph has an empty outline but still
-                // has metrics and therefore horizontal phantom points.
+                // Zero-contour glyphs contain no drawable outline,
+                // but still possess horizontal and potentially
+                // vertical phantom points.
                 if(!GlyphPhantomPoints_Build(header, horizontalMetric, verticalMetric, &simpleGlyph.phantomPoints)) {
                     std::printf("Font glyf error: failed to build phantom points for simple glyph %u.\n", glyphIndex);
                     return false;
                 }
             }
             else {
-                if(!CompositeGlyph_Parse(glyphData, glyphLength, static_cast<u16>(glyphCount), &table.compositeGlyphs[glyphIndex])) {
+                CompositeGlyph& compositeGlyph = table.compositeGlyphs[glyphIndex];
+
+                if(!CompositeGlyph_Parse(glyphData, glyphLength, numGlyphs, &compositeGlyph)) {
                     std::printf("Font glyf error: failed to parse composite glyph %u.\n", glyphIndex);
                     return false;
                 }
-
-                CompositeGlyph& compositeGlyph = table.compositeGlyphs[glyphIndex];
 
                 if(!GlyphPhantomPoints_Build(header, horizontalMetric, verticalMetric, &compositeGlyph.phantomPoints)) {
                     std::printf("Font glyf error: failed to build phantom points for composite glyph %u.\n", glyphIndex);
@@ -1060,7 +1111,7 @@ namespace Font {
             }
         }
 
-        for(u32 glyphIndex = 0; glyphIndex < glyphCount; ++glyphIndex) {
+        for(u32 glyphIndex = 0; glyphIndex < numGlyphs; ++glyphIndex) {
             if(table.hasData[glyphIndex] == 0) {
                 table.resolveStates[glyphIndex] = GlyphResolveState::Resolved;
                 continue;
@@ -1072,8 +1123,7 @@ namespace Font {
             }
         }
 
-        result->font.glyf = std::move(table);
-
+        *outTable = std::move(table);
         return true;
     }
 
@@ -1158,9 +1208,15 @@ namespace Font {
         const GlyphHeader& header = table.headers[glyphIndex];
 
         if(header.numContours >= 0) {
+            if(glyphIndex >= table.simpleGlyphs.size())
+                return false;
+
             *outOutline = &table.simpleGlyphs[glyphIndex].outline;
         }
         else {
+            if(glyphIndex >= table.compositeGlyphs.size())
+                return false;
+
             *outOutline = &table.compositeGlyphs[glyphIndex].resolvedOutline;
         }
 

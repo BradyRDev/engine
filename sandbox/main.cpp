@@ -6,7 +6,6 @@
 #include <engine_render/render.h>
 #include <engine_render/render_handles.h>
 
-
 #include <atomic>
 #include <thread>
 #include <engine_job_system/jobs.h>

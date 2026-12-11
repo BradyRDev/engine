@@ -9,46 +9,36 @@ namespace Font {
     constexpr u32 kHeadTable_MinSize = 54;
     constexpr u32 kHeadTable_Magic = 0x5F0F3CF5;
 
-    bool HeadTable_Parse(const FontFile& file, ParseResult* result) {
+    bool HeadTable_Parse(const FontFile& file, const TableRecord& record, HeadTable* outTable) {
 
-        if(!result) {
-            std::printf("Font head error: parse result is null.\n");
+        if(outTable == nullptr) {
+            std::printf(
+                "Font head error: output table is null.\n");
+
             return false;
         }
 
-        result->font.head = {};
+        *outTable = {};
 
-        if(!file.data) {
-            std::printf("Font head error: font file has no data.\n");
-            return false;
-        }
-
-        const TableRecord* record = FindTable(*result, kTagHead);
-
-        if(!record) {
-            std::printf("Font head error: required 'head' table is missing.\n");
-            return false;
-        }
-
-        if(record->length < kHeadTable_MinSize) {
+        if(record.length < kHeadTable_MinSize) {
             std::printf(
                 "Font head error: table is too small. "
                 "Expected at least %u bytes, found %u.\n",
                 kHeadTable_MinSize,
-                record->length);
+                record.length);
 
             return false;
         }
 
-        const u64 offset = record->offset;
-        const u64 length = record->length;
+        const u64 offset = record.offset;
+        const u64 length = record.length;
 
         if(offset > file.size || length > file.size - offset) {
             std::printf("Font head error: table lies outside file bounds.\n");
             return false;
         }
 
-        const u8* data = file.data + record->offset;
+        const u8* data = file.data + record.offset;
 
         HeadTable table = {};
 
@@ -93,7 +83,7 @@ namespace Font {
             return false;
         }
 
-        result->font.head = table;
+        *outTable = table;
         return true;
     }
 

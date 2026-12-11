@@ -1,18 +1,7 @@
 #include "font_parser.h"
-#include "font_endian.h"
 
+#include <font_endian.h>
 #include <core/types.h>
-
-#include "head_table.h"
-#include "maxp_table.h"
-#include "cmap_table.h"
-#include "hhea_table.h"
-#include "hmtx_table.h"
-#include "vhea_table.h"
-#include "vmtx_table.h"
-#include "loca_table.h"
-#include "glyf_table.h"
-
 #include <cstdio>
 #include <utility>
 
@@ -55,17 +44,6 @@ namespace Font {
             case FontType::Type1:         return "Type1";
             default:                      return "Unknown";
         }
-    }
-
-    void FontTag_ToString(uint32_t tag, char outTag[5]) {
-        if(!outTag)
-            return;
-
-        outTag[0] = char((tag >> 24) & 0xFF);
-        outTag[1] = char((tag >> 16) & 0xFF);
-        outTag[2] = char((tag >> 8) & 0xFF);
-        outTag[3] = char(tag & 0xFF);
-        outTag[4] = '\0';
     }
 
     bool FontParser_Parse(const FontFile& file, ParseResult* outResult) {
@@ -144,40 +122,145 @@ namespace Font {
             result.tables[i] = record;
         }
 
-        if(!HeadTable_Parse(file, &result)) {
+        // head table parse
+        const TableRecord* headRecord = FindTableRecord(result, kTagHead);
+
+        if(headRecord == nullptr) {
+            std::printf("Font parser error: required 'head' table is missing.\n");
             return false;
         }
 
-        if(!MaxpTable_Parse(file, &result)) {
+        if(!HeadTable_Parse(file, *headRecord, &result.font.head)) {
             return false;
         }
 
-        if(!CmapTable_Parse(file, &result)) {
+        // maxp table parse
+        const TableRecord* maxpRecord = FindTableRecord(result, kTagMaxp);
+
+        if(maxpRecord == nullptr) {
+            std::printf("Font parser error: required 'maxp' table is missing.\n");
             return false;
         }
 
-        if(!HheaTable_Parse(file, &result)) {
+        if(!MaxpTable_Parse(file, *maxpRecord,&result.font.maxp)) {
             return false;
         }
 
-        if(!HmtxTable_Parse(file, &result)) {
+        // cmap table parse
+        const TableRecord* cmapRecord = FindTableRecord(result, kTagCmap);
+
+        if(cmapRecord == nullptr) {
+            std::printf("Font parser error: required 'cmap' table is missing.\n");
             return false;
         }
 
-        if(!VheaTable_Parse(file, &result)) {
+        if(!CmapTable_Parse(file, *cmapRecord, result.font.maxp.numGlyphs, &result.font.cmap)) {
             return false;
         }
 
-        if(!VmtxTable_Parse(file, &result)) {
+        // hhea table parse
+        const TableRecord* hheaRecord = FindTableRecord(result, kTagHhea);
+
+        if(hheaRecord == nullptr) {
+            std::printf("Font parser error: required 'hhea' table is missing.\n");
             return false;
         }
 
-        if(!LocaTable_Parse(file, &result)) {
+        if(!HheaTable_Parse(file, *hheaRecord, &result.font.hhea)) {
             return false;
         }
 
-        if(!GlyfTable_Parse(file, &result)) {
+        // hmtx table parse
+        const TableRecord* hmtxRecord = FindTableRecord(result, kTagHmtx);
+
+        if(hmtxRecord == nullptr) {
+            std::printf("Font parser error: required 'hmtx' table is missing.\n");
             return false;
+        }
+
+        if(!HmtxTable_Parse(file, *hmtxRecord, result.font.maxp.numGlyphs, result.font.hhea.numberOfHMetrics, &result.font.hmtx)) {
+            return false;
+        }
+
+        // vhea and vmtx table parse
+        const TableRecord* vheaRecord = FindTableRecord(result, kTagVhea);
+        const TableRecord* vmtxRecord = FindTableRecord(result, kTagVmtx);
+
+        if((vheaRecord == nullptr) != (vmtxRecord == nullptr)) {
+            std::printf("Font parser error: 'vhea' and 'vmtx' must either both be present or both be absent.\n");
+            return false;
+        }
+
+        result.font.hasVerticalMetrics = vheaRecord != nullptr;
+
+        if(result.font.hasVerticalMetrics) {
+            if(!VheaTable_Parse(file, *vheaRecord, &result.font.vhea)) {
+                return false;
+            }
+
+            if(!VmtxTable_Parse(file, *vmtxRecord, result.font.maxp.numGlyphs, result.font.vhea.numberOfVMetrics, &result.font.vmtx)) {
+                return false;
+            }
+        }
+
+        // OS/2 table parse
+        const TableRecord* os2Record = FindTableRecord(result, kTagOS2);
+
+        if(os2Record == nullptr) {
+            std::printf("Font parser error: required 'OS/2' table is missing.\n");
+            return false;
+        }
+
+        if(!OS2Table_Parse(file, *os2Record, &result.font.os2)) {
+            return false;
+        }
+
+        // loca table parse
+        const TableRecord* locaRecord = FindTableRecord(result, kTagLoca);
+
+        if(locaRecord == nullptr) {
+            std::printf("Font parser error: required 'loca' table is missing.\n");
+            return false;
+        }
+
+        if(!LocaTable_Parse(file, *locaRecord, result.font.maxp.numGlyphs, result.font.head.indexToLocFormat, &result.loca)) {
+            return false;
+        }
+
+        // glyf table parse
+        const TableRecord* glyfRecord = FindTableRecord(result, kTagGlyf);
+
+        if(glyfRecord == nullptr) {
+            std::printf("Font parser error: required 'glyf' table is missing.\n");
+            return false;
+        }
+
+        const VmtxTable* verticalMetrics = result.font.hasVerticalMetrics ? &result.font.vmtx : nullptr;
+
+        if(!GlyfTable_Parse(file, *glyfRecord, result.loca, result.font.maxp.numGlyphs, result.font.hmtx, verticalMetrics, &result.font.glyf)) {
+            return false;
+        }
+
+        // gdef table parse
+        const TableRecord* gdefRecord = FindTableRecord(result, kTagGdef);
+
+        result.font.layout.hasGdef = gdefRecord != nullptr;
+
+        if(result.font.layout.hasGdef) {
+            if(!GdefTable_Parse(file, *gdefRecord, result.font.maxp.numGlyphs, &result.font.layout.gdef)) {
+                return false;
+            }
+        }
+
+        // gsub table parse
+        const TableRecord* gsubRecord = FindTableRecord(result, kTagGsub);
+
+        result.font.layout.hasGsub = gsubRecord != nullptr;
+
+        if(result.font.layout.hasGsub) {
+            if(!GsubTable_Parse(file, *gsubRecord, result.font.maxp.numGlyphs, &result.font.layout.gsub)) {
+                return false;
+            }
         }
 
         *outResult = std::move(result);

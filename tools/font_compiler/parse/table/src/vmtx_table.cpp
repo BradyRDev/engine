@@ -1,51 +1,44 @@
 #include "vmtx_table.h"
 
-#include "font_endian.h"
+#include <font_endian.h>
+#include <cstdio>
+#include <utility>
 
 namespace Font {
 
-    bool VmtxTable_Parse(const FontFile& file, ParseResult* result) {
-        if(result == nullptr) {
-            std::printf("Font vmtx error: parse result is null.\n");
+    bool VmtxTable_Parse(const FontFile& file, const TableRecord& record, u16 numGlyphs, u16 numberOfVMetrics, VmtxTable* outTable) {
+        if(outTable == nullptr) {
+            std::printf("Font vmtx error: output table is null.\n");
             return false;
         }
 
-        result->font.vmtx = {};
-
-        if(!result->font.hasVerticalMetrics) {
-            return true;
-        }
+        *outTable = {};
 
         if(file.data == nullptr) {
             std::printf("Font vmtx error: font file has no data.\n");
             return false;
         }
 
-        const TableRecord* vmtxRecord = FindTable(*result, kTagVmtx);
-
-        if(vmtxRecord == nullptr) {
-            std::printf("Font vmtx error: required 'vmtx' table is missing.\n");
+        if(numGlyphs == 0) {
+            std::printf("Font vmtx error: glyph count is zero.\n");
             return false;
         }
 
-        const u64 tableOffset = vmtxRecord->offset;
-        const u64 tableLength = vmtxRecord->length;
+        if(numberOfVMetrics == 0 || numberOfVMetrics > numGlyphs) {
+            std::printf("Font vmtx error: numberOfVMetrics %u is invalid for %u glyphs.\n", numberOfVMetrics, numGlyphs);
+            return false;
+        }
+
+        const u64 tableOffset = record.offset;
+        const u64 tableLength = record.length;
 
         if(tableOffset > file.size || tableLength > file.size - tableOffset) {
             std::printf("Font vmtx error: table lies outside file bounds.\n");
             return false;
         }
 
-        const u32 glyphCount = result->font.maxp.numGlyphs;
-        const u32 fullMetricCount = result->font.vhea.numberOfVMetrics;
-
-        if(fullMetricCount == 0 || fullMetricCount > glyphCount) {
-            std::printf("Font vmtx error: invalid full metric count %u.\n", fullMetricCount);
-            return false;
-        }
-
-        const u32 compressedMetricCount = glyphCount - fullMetricCount;
-        const u64 expectedSize = static_cast<u64>(fullMetricCount) * 4ull + static_cast<u64>(compressedMetricCount) * 2ull;
+        const u32 compressedMetricCount = static_cast<u32>(numGlyphs) - static_cast<u32>(numberOfVMetrics);
+        const u64 expectedSize = static_cast<u64>(numberOfVMetrics) * 4ull + static_cast<u64>(compressedMetricCount) * 2ull;
 
         if(tableLength < expectedSize) {
             std::printf(
@@ -56,27 +49,29 @@ namespace Font {
             return false;
         }
 
+        const u8* data = file.data + tableOffset;
+
         VmtxTable table = {};
 
-        table.metrics.resize(glyphCount);
-        table.fullMetricCount = fullMetricCount;
+        table.metrics.resize(numGlyphs);
+        table.fullMetricCount = numberOfVMetrics;
         table.compressedMetricCount = compressedMetricCount;
 
-        const u8* data = file.data + tableOffset;
         u64 cursor = 0;
 
-        for(u32 glyphIndex = 0; glyphIndex < fullMetricCount; ++glyphIndex) {
+        for(u32 glyphIndex = 0; glyphIndex < numberOfVMetrics; ++glyphIndex) {
             VerticalMetric metric = {};
 
             metric.advanceHeight = ReadBigEndian16(data + cursor);
             metric.topSideBearing = ReadSignedBigEndian16(data + cursor + 2);
             table.metrics[glyphIndex] = metric;
+
             cursor += 4;
         }
 
-        const u16 repeatedAdvanceHeight = table.metrics[fullMetricCount - 1u].advanceHeight;
+        const u16 repeatedAdvanceHeight = table.metrics[numberOfVMetrics - 1u].advanceHeight;
 
-        for(u32 glyphIndex = fullMetricCount; glyphIndex < glyphCount; ++glyphIndex) {
+        for(u32 glyphIndex = numberOfVMetrics; glyphIndex < numGlyphs; ++glyphIndex) {
             VerticalMetric metric = {};
 
             metric.advanceHeight = repeatedAdvanceHeight;
@@ -85,8 +80,7 @@ namespace Font {
             cursor += 2;
         }
 
-        result->font.vmtx = std::move(table);
-
+        *outTable = std::move(table);
         return true;
     }
 

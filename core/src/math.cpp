@@ -4,12 +4,8 @@
 
 namespace Math {
 
-    f32 ToRadians(f32 degrees) {
-        return degrees * (kPi / 180.0f);
-    }
-
-    f32 ToDegrees(f32 radians) {
-        return radians * (180.0f / kPi);
+    f32 Sqrt(f32 x) {
+        return std::sqrt(x);
     }
 
     f32 FastRSqrt(f32 x) {
@@ -18,8 +14,65 @@ namespace Math {
 
         // Conservative first version. Later replace this with
         // SSE rsqrt + Newton-Raphson or another approximation path.
-        return 1.0f / std::sqrt(x);
+        return 1.0f / Sqrt(x);
     }
+
+    f32 Abs(f32 x) {
+        return std::fabs(x);
+    }
+
+    i32 Abs(i32 x) {
+        // INT32_MIN has no positive representation in i32.
+        // Handle that case according to chosen error policy.
+        if(x == INT32_MIN)
+            return INT32_MIN;
+
+        return x < 0 ? -x : x;
+    }
+
+    f32 Floor(f32 x) {
+        return std::floor(x);
+    }
+
+    f32 Ceil(f32 x) {
+        return std::ceil(x);
+    }
+
+    f64 Floor(f64 x) {
+        return std::floor(x);
+    }
+
+    f64 Ceil(f64 x) {
+        return std::ceil(x);
+    }
+
+    f32 Sin(f32 radians) {
+        return std::sin(radians);
+    }
+
+    f32 Cos(f32 radians) {
+        return std::cos(radians);
+    }
+
+    f32 Tan(f32 radians) {
+        return std::tan(radians);
+    }
+
+    f32 ToRadians(f32 degrees) {
+        return degrees * (kPi / 180.0f);
+    }
+
+    f32 ToDegrees(f32 radians) {
+        return radians * (180.0f / kPi);
+    }
+
+    bool IsFinite(f32 x) {
+        return std::isfinite(x);
+    }
+    bool IsFinite(f64 x) {
+        return std::isfinite(x);
+    }
+
 
     // Float2
 
@@ -44,7 +97,7 @@ namespace Math {
     }
 
     f32 Magnitude(const Float2& v) {
-        return std::sqrtf(MagnitudeSq(v));
+        return Sqrt(MagnitudeSq(v));
     }
 
     Float2 Normalize(const Float2& v) {
@@ -215,8 +268,8 @@ namespace Math {
     }
 
     Mat4 Mat4RotationX(f32 radians) {
-        const f32 c = std::cosf(radians);
-        const f32 s = std::sinf(radians);
+        const f32 c = Cos(radians);
+        const f32 s = Sin(radians);
 
         Mat4 r = Mat4Identity();
         r.m[5] = c;
@@ -227,8 +280,8 @@ namespace Math {
     }
 
     Mat4 Mat4RotationY(f32 radians) {
-        const f32 c = std::cosf(radians);
-        const f32 s = std::sinf(radians);
+        const f32 c = Cos(radians);
+        const f32 s = Sin(radians);
 
         Mat4 r = Mat4Identity();
         r.m[0] = c;
@@ -239,8 +292,8 @@ namespace Math {
     }
 
     Mat4 Mat4RotationZ(f32 radians) {
-        const f32 c = std::cosf(radians);
-        const f32 s = std::sinf(radians);
+        const f32 c = Cos(radians);
+        const f32 s = Sin(radians);
 
         Mat4 r = Mat4Identity();
         r.m[0] = c;
@@ -280,7 +333,7 @@ namespace Math {
         f32 zFar) {
 
         Mat4 r = {};
-        const f32 yScale = 1.0f / std::tanf(fovYRadians * 0.5f);
+        const f32 yScale = 1.0f / Tan(fovYRadians * 0.5f);
         const f32 xScale = yScale / aspect;
 
         r.m[0] = xScale;

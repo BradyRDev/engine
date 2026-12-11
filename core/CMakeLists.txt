@@ -16,6 +16,8 @@ target_sources(core
     "src/string_view.cpp"
     "src/string.cpp"
     "src/math.cpp"
+    "src/utf/utf8.cpp"
+    "src/utf/utf16.cpp"
   PUBLIC
     "inc/core/log.h"
     "inc/core/assert.h"
@@ -39,6 +41,10 @@ target_sources(core
     "inc/core/math.h"
     "inc/core/math_simd.h"
     "inc/core/algorithm.h"
+    "inc/core/unicode.h"
+    "inc/core/utf/unicode_types.h"
+    "inc/core/utf/utf8.h"
+    "inc/core/utf/utf16.h"
 )
 
 target_include_directories(core

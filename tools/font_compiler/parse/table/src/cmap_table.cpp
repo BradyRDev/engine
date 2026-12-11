@@ -3,6 +3,7 @@
 #include <font_endian.h>
 #include <cstdio>
 #include <utility>
+#include <core/algorithm.h>
 
 namespace Font {
 
@@ -296,92 +297,67 @@ namespace Font {
         return true;
     }
 
-	bool CmapTable_Parse(const FontFile& file, ParseResult* result) {
+    bool CmapTable_Parse(const FontFile& file, const TableRecord& record, u16 numGlyphs, CmapTable* outTable) {
 
-        if(result == nullptr) {
-            std::printf("Font cmap error: parse result is null.\n");
+        if(outTable == nullptr) {
+            std::printf("Font cmap error: output table is null.\n");
             return false;
         }
 
-        result->font.cmap = {};
+        *outTable = {};
 
         if(file.data == nullptr) {
             std::printf("Font cmap error: font file has no data.\n");
             return false;
         }
 
-        const TableRecord* record = FindTable(*result, kTagCmap);
-
-        if(record == nullptr) {
-            std::printf("Font cmap error: required 'cmap' table is missing.\n");
-            return false;
-        }
-
-        const u64 tableOffset = record->offset;
-        const u64 tableLength = record->length;
+        const u64 tableOffset = record.offset;
+        const u64 tableLength = record.length;
 
         if(tableOffset > file.size || tableLength > file.size - tableOffset) {
             std::printf("Font cmap error: table lies outside file bounds.\n");
             return false;
         }
 
-        if(tableLength < kCmapHeaderSize) {
-            std::printf("Font cmap error: table is too small for its header.\n");
+        if(tableLength < 4) {
+            std::printf("Font cmap error: table is too small to contain a header.\n");
             return false;
         }
 
         const u8* tableData = file.data + tableOffset;
-
         CmapTable table = {};
 
         table.version = ReadBigEndian16(tableData + 0);
-        const u16 numTables = ReadBigEndian16(tableData + 2);
+        const u16 encodingRecordCount = ReadBigEndian16(tableData + 2);
 
         if(table.version != 0) {
-            std::printf("Font cmap error: unsupported table version %u.\n", table.version);
+            std::printf("Font cmap error: unsupported version %u.\n", table.version);
             return false;
         }
 
-        if(numTables == 0) {
-            std::printf("Font cmap error: table contains no encoding records.\n");
+        const u64 encodingRecordsSize = static_cast<u64>(encodingRecordCount) * 8ull;
+
+        if(4ull + encodingRecordsSize > tableLength) {
+            std::printf("Font cmap error: encoding records extend beyond the table.\n");
             return false;
         }
 
-        const u64 encodingRecordsSize = static_cast<u64>(numTables) * kCmapEncodingRecordSize;
-        const u64 requiredSize = kCmapHeaderSize + encodingRecordsSize;
+        table.encodingRecords.resize(encodingRecordCount);
 
-        if(requiredSize > tableLength) {
-            std::printf("Font cmap error: encoding records extend beyond the cmap table.\n");
-            return false;
-        }
-
-        table.encodingRecords.resize(numTables);
-
-        for(u32 recordIndex = 0; recordIndex < numTables; ++recordIndex) {
-
-            const u64 encodingRecordOffset = kCmapHeaderSize + static_cast<u64>(recordIndex) * kCmapEncodingRecordSize;
-            const u8* encodingRecordData = tableData + encodingRecordOffset;
-
+        for(u32 recordIndex = 0; recordIndex < encodingRecordCount; ++recordIndex) {
+            const u64 recordOffset = 4ull + static_cast<u64>(recordIndex) * 8ull;
             CmapEncodingRecord encodingRecord = {};
 
-            encodingRecord.platformId = ReadBigEndian16(encodingRecordData + 0);
-            encodingRecord.encodingId = ReadBigEndian16(encodingRecordData + 2);
-            encodingRecord.offset = ReadBigEndian32(encodingRecordData + 4);
+            encodingRecord.platformId = ReadBigEndian16(tableData + recordOffset + 0);
+            encodingRecord.encodingId = ReadBigEndian16(tableData + recordOffset + 2);
+            encodingRecord.offset = ReadBigEndian32(tableData + recordOffset + 4);
 
-            // Every cmap subtable begins with a u16 format.
-            if(encodingRecord.offset > tableLength || 2u > tableLength - encodingRecord.offset) {
-                std::printf(
-                    "Font cmap error: encoding record %u points "
-                    "outside the cmap table. Offset=%u Length=%u\n",
-                    recordIndex,
-                    encodingRecord.offset,
-                    record->length);
-
+            if(encodingRecord.offset > tableLength || 2ull > tableLength - encodingRecord.offset) {
+                std::printf("Font cmap error: encoding record %u references a subtable outside cmap.\n", recordIndex);
                 return false;
             }
 
-            const u8* subtableData = tableData + encodingRecord.offset;
-            encodingRecord.format = ReadBigEndian16(subtableData);
+            encodingRecord.format = ReadBigEndian16(tableData + encodingRecord.offset);
             table.encodingRecords[recordIndex] = encodingRecord;
         }
 
@@ -392,55 +368,71 @@ namespace Font {
             return false;
         }
 
+        table.selectedRecordIndex = selectedRecordIndex;
+
         const CmapEncodingRecord& selectedRecord = table.encodingRecords[selectedRecordIndex];
 
-        table.selectedRecordIndex = selectedRecordIndex;
         table.selectedFormat = selectedRecord.format;
 
-        const u8* selectedSubtableData = tableData + selectedRecord.offset;
-        const u64 selectedSubtableSize = tableLength - selectedRecord.offset;
+        const u8* subtableData = tableData + selectedRecord.offset;
+        const u64 subtableAvailableSize = tableLength - selectedRecord.offset;
 
-        if(selectedRecord.format == 12) {
-            if(!ParseFormat12(
-                selectedSubtableData,
-                selectedSubtableSize,
-                result->font.maxp.numGlyphs,
-                &table)) {
+        switch(selectedRecord.format) {
+            case 4:
+            {
+                if(!ParseFormat4(subtableData, subtableAvailableSize, numGlyphs, &table)) {
+                    return false;
+                }
+                break;
+            }
+
+            case 12:
+            {
+                if(!ParseFormat12(subtableData, subtableAvailableSize, numGlyphs, &table)) {
+                    return false;
+                }
+                break;
+            }
+
+            default:
+            {
+                std::printf("Font cmap error: selected unsupported format %u.\n", selectedRecord.format);
                 return false;
             }
         }
-        else if(selectedRecord.format == 4) {
-            if(!ParseFormat4(
-                selectedSubtableData,
-                selectedSubtableSize,
-                result->font.maxp.numGlyphs,
-                &table)) {
+
+        
+        Algorithm::IntroSort(table.mappings.data(), table.mappings.size());
+
+        for(u64 i = 1; i < table.mappings.size(); ++i) {
+            if(table.mappings[i - 1].codePoint ==
+                table.mappings[i].codePoint) {
+
+                std::printf(
+                    "Font cmap error: duplicate mapping for U+%04X.\n",
+                    table.mappings[i].codePoint);
+
                 return false;
             }
         }
-        else {
-            std::printf("Font cmap error: selected cmap format %u is not implemented yet.\n", selectedRecord.format);
-            return false;
-        }
 
-        result->font.cmap = std::move(table);
+        *outTable = std::move(table);
         return true;
 	}
 
     bool CmapTable_FindGlyph(const CmapTable& table, u32 codePoint, u32* outGlyphIndex) {
-        if(outGlyphIndex == nullptr) {
+        if(outGlyphIndex == nullptr)
             return false;
-        }
 
         *outGlyphIndex = 0;
 
-        for(const CmapMapping& mapping : table.mappings) {
-            if(mapping.codePoint == codePoint) {
-                *outGlyphIndex = mapping.glyphIndex;
-                return true;
-            }
-        }
+        const CmapMapping key = { codePoint, 0 };
 
-        return false;
+        const i64 index = Algorithm::BinarySearch(table.mappings.data(), table.mappings.size(), key);
+
+        if(index < 0) return false;
+
+        *outGlyphIndex = table.mappings[static_cast<u64>(index)].glyphIndex;
+        return true;
     }
 }
